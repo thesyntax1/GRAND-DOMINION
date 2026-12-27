@@ -287,15 +287,24 @@ func _settle_ai_wars(world: WorldState) -> void:
         var war: Dictionary = wars[key]
         var a: String = str(war["attacker"])
         var b: String = str(war["defender"])
-        if world.player_country_id in [a, b] or world.elapsed_days - int(war["start_day"]) < 180:
+        if world.player_country_id in [a, b]:
             continue
-        if (
-            abs(int(war["score"])) >= 20
-            or world.elapsed_days - int(war["start_day"]) >= 365
-            or float(world.countries[a]["exhaustion"]) >= 45.0
-            or float(world.countries[b]["exhaustion"]) >= 45.0
-            or float(world.countries[a]["treasury"]) < 0.0
-            or float(world.countries[b]["treasury"]) < 0.0
+        var elapsed: int = world.elapsed_days - int(war["start_day"])
+        if elapsed < MIN_PEACE_DAYS:
+            continue
+        # Once either side has earned a real battlefield score, allow a peace
+        # before an otherwise decided frontier war annexes every last province.
+        if abs(int(war["score"])) >= 20:
+            _close_war(world, a, b, "peace", b)
+        elif (
+            elapsed >= 180
+            and (
+                elapsed >= 365
+                or float(world.countries[a]["exhaustion"]) >= 45.0
+                or float(world.countries[b]["exhaustion"]) >= 45.0
+                or float(world.countries[a]["treasury"]) < 0.0
+                or float(world.countries[b]["treasury"]) < 0.0
+            )
         ):
             _close_war(world, a, b, "peace", b)
 
@@ -419,6 +428,7 @@ func recruit_monthly(world: WorldState) -> void:
             continue
         var enemy: String = _opponent(country_id)
         if enemy == "":
+            _rebuild_peacetime(world, country_id)
             continue
         var location: String = world.active_capital(country_id)
         for id in world.armies:
@@ -428,6 +438,23 @@ func recruit_monthly(world: WorldState) -> void:
                 if _has_front(world, location, enemy):
                     break
         world._recruit_for_country(country_id, location, false)
+
+
+func _rebuild_peacetime(world: WorldState, country_id: String) -> void:
+    # A beaten AI previously kept its treasury but could never raise a new
+    # formation outside an active war. Use the same paid recruitment as the
+    # player, one monthly order, only when its recurring budget can support it.
+    var field_soldiers: int = 0
+    for army in world.armies.values():
+        if army["owner"] == country_id:
+            field_soldiers += int(army["soldiers"])
+    if (
+        field_soldiers >= 2 * WorldState.RECRUIT_SIZE
+        or float(world.countries[country_id]["treasury"]) < WorldState.RECRUIT_COST + 40.0
+        or float(world.monthly_balance(country_id)["net"]) < WorldState.ARMY_UPKEEP_PER_THOUSAND + 0.2
+    ):
+        return
+    world._recruit_for_country(country_id, world.active_capital(country_id), false)
 
 
 func _best_attack(world: WorldState, army_id: String, player: String) -> String:

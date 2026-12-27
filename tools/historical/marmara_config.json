@@ -39,6 +39,9 @@
     {"country": "byzantium", "province": "istanbul_byz", "soldiers": 2200}
   ],
   "starting_relations": [{"a": "ottomans", "b": "byzantium", "value": -15}],
+  "balance_overrides": {
+    "istanbul_byz": {"production": 12, "markets": [3, 0]}
+  },
   "sea_links": [
     {"a": "istanbul_byz", "b": "istanbul_as_ot", "zone": "bosporus", "kind": "channel", "navigable": false},
     {"a": "canakkale_eu_ot", "b": "canakkale_as_ot", "zone": "dardanelles", "kind": "channel", "navigable": false},

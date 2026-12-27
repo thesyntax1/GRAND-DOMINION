@@ -254,12 +254,22 @@ def build(config, source_dir):
     atlas_cells = []
     scenario_cells = []
     cities = {}
+    balance_overrides = config.get("balance_overrides", {})
+    assert set(balance_overrides) <= set(cells), "Balance overrides must refer to existing cells"
     for cell_id, entry in cells.items():
         geom = entry["draw_geom"]
         point = geom.representative_point()
         country = entry["country"]
         region = entry["region"]
         rule = entry["rule"]
+        # Economic weights are authored balance values, never inferred from
+        # the clipped political polygon's area as historical productivity.
+        tuning = balance_overrides.get(cell_id, {})
+        production = tuning.get("production", max(2, min(10, round(entry["geom"].area * 11))))
+        markets = tuning.get("markets", [1, 0])
+        assert isinstance(production, int) and 1 <= production <= 100
+        assert isinstance(markets, list) and len(markets) == 2
+        assert all(isinstance(level, int) and 0 <= level <= 3 for level in markets)
         atlas_cells.append({
             "id": cell_id, "anchor": pixel(point.coords[0]),
             "bbox": [pixel((geom.bounds[0], geom.bounds[3])), pixel((geom.bounds[2], geom.bounds[1]))],
@@ -274,11 +284,14 @@ def build(config, source_dir):
             "administrative_status": "modern_reference_cell_not_1444_province",
             "source_cell": cell_id,
             "population": max(7000, round(entry["geom"].area * 100000)),
-            "production": max(2, min(10, round(entry["geom"].area * 11))),
+            "production": production,
             "terrain": "urban" if cell_id == "istanbul_byz" else "plains",
             "infrastructure": 1, "fort": 1 if cell_id == "istanbul_byz" else 0,
         })
-        cities[cell_id] = [[rule["display"], "town", 1], ["Kırsal yerleşim (temsili)", "town", 0]]
+        cities[cell_id] = [
+            [rule["display"], "town", markets[0]],
+            ["Kırsal yerleşim (temsili)", "town", markets[1]],
+        ]
     for country in config["countries"]:
         assert country["capital"] in cells and cells[country["capital"]]["country"]["id"] == country["id"]
     for link in config["sea_links"]:
@@ -307,6 +320,7 @@ def build(config, source_dir):
         "map": "res://data/maps/atlas_marmara_1444.json",
         "cities": "res://data/scenarios/marmara_1444_cities.json",
         "events": "res://data/events/marmara_1444.json",
+        "naval_map": "res://data/naval/marmara_source_1444.json",
         "countries": [dict({k: v for k, v in country.items() if k != "source_name"},
                            source_polity=country["source_name"])
                       for country in config["countries"]],
@@ -314,7 +328,7 @@ def build(config, source_dir):
         "land_routes": [[e["a"], e["b"]] for e in edges],
         "strait_routes": [], "starting_armies": config["starting_armies"],
         "starting_relations": config["starting_relations"],
-        "balance_note": "Population, production, treasury, armies and diplomatic values are illustrative game balance, not 1444 census.",
+        "balance_note": "Population, production, market levels, treasury and armies are illustrative game balance, not 1444 census. The small Byzantine capital cell has an authored commercial-city balance override; polygon area is not a productivity measurement.",
     }
     return {
         "data/maps/atlas_marmara_1444.json": atlas,

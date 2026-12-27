@@ -12,13 +12,20 @@ static func ai_monthly(world: WorldState, naval: NavalDirector) -> void:
             if country_id in [str(war["attacker"]), str(war["defender"])]:
                 enemy = true
                 break
-        if not enemy or float(world.countries[country_id]["treasury"]) < NavalDirector.SHIP_COST["galleys"] + 70:
+        var treasury: float = float(world.countries[country_id]["treasury"])
+        if enemy:
+            if treasury < NavalDirector.SHIP_COST["galleys"] + 70:
+                continue
+        elif treasury < 220.0 or float(world.monthly_balance(country_id)["net"]) < 1.0:
             continue
         var existing: int = 0
         for fleet in naval.fleets.values():
             if fleet["owner"] == country_id:
                 existing += int(fleet["ships"]["galleys"])
-        if existing >= 3:
+        # One affordable home-port galley guards trade against an opportunistic
+        # one-ship blockade; active wars may still fund up to three galleys.
+        # No peacetime sorties or transport/landing behavior is fabricated.
+        if existing >= (3 if enemy else 1):
             continue
         for province_id in world.province_order:
             if not naval.ports.has(province_id):

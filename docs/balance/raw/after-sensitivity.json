@@ -1,0 +1,309 @@
+{
+  "phase": "after",
+  "scenarios": {
+    "marmara_source_1444": {
+      "attacker": "ottomans",
+      "counterfactual_soldiers": 3600,
+      "defender": "byzantium",
+      "forecasts": {
+        "artillery_twenty_percent": {
+          "attack": 3516.5,
+          "defense": 2555.4,
+          "fortified": 4932.5,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "baseline": {
+          "attack": 3062.4,
+          "defense": 2555.4,
+          "fortified": 4932.5,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "cavalry_twenty_percent": {
+          "attack": 3041.3,
+          "defense": 2555.4,
+          "fortified": 4932.5,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "commander_shock_two": {
+          "attack": 3368.6,
+          "defense": 2555.4,
+          "fortified": 4932.5,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "discipline_eighty_five": {
+          "attack": 2603.0,
+          "defense": 2555.4,
+          "fortified": 4932.5,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "discipline_one_fifteen": {
+          "attack": 3521.8,
+          "defense": 2555.4,
+          "fortified": 4932.5,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "fort_one": {
+          "attack": 3062.4,
+          "defense": 2555.4,
+          "fortified": 4932.5,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "hills": {
+          "attack": 3220.8,
+          "defense": 2386.1,
+          "fortified": 4578.1,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "infantry_only": {
+          "attack": 3168.0,
+          "defense": 2555.4,
+          "fortified": 4932.5,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "morale_fifty": {
+          "attack": 2373.4,
+          "defense": 2555.4,
+          "fortified": 4932.5,
+          "supply": 1.0,
+          "wins_field": false
+        },
+        "mountains": {
+          "attack": 3062.4,
+          "defense": 2829.2,
+          "fortified": 5461.0,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "negative_treasury": {
+          "attack": 2449.9,
+          "defense": 2555.4,
+          "fortified": 4932.5,
+          "supply": 0.8,
+          "wins_field": false
+        },
+        "plains": {
+          "attack": 3326.4,
+          "defense": 1964.6,
+          "fortified": 3755.4,
+          "supply": 1.0,
+          "wins_field": true
+        }
+      },
+      "origin": "istanbul_eu_ot",
+      "siege_trials": {
+        "artillery_200": {
+          "blockaded_days": 0,
+          "days_after_field_victory": 28,
+          "fleet_retained": false,
+          "min_supplies": 46,
+          "started": true,
+          "surrendered": true,
+          "treasury_after_field_victory": 135.0,
+          "treasury_at_end": 143.0
+        },
+        "baseline": {
+          "blockaded_days": 0,
+          "days_after_field_victory": 43,
+          "fleet_retained": false,
+          "min_supplies": 16,
+          "started": true,
+          "surrendered": true,
+          "treasury_after_field_victory": 135.0,
+          "treasury_at_end": 143.0
+        },
+        "equipment_one": {
+          "blockaded_days": 0,
+          "days_after_field_victory": 28,
+          "fleet_retained": false,
+          "min_supplies": 46,
+          "started": true,
+          "surrendered": true,
+          "treasury_after_field_victory": 115.0,
+          "treasury_at_end": 123.0
+        },
+        "galley_blockade": {
+          "blockaded_days": 21,
+          "days_after_field_victory": 22,
+          "fleet_retained": true,
+          "min_supplies": 58,
+          "started": true,
+          "surrendered": true,
+          "treasury_after_field_victory": 111.0,
+          "treasury_at_end": 118.5
+        },
+        "siege_commander_two": {
+          "blockaded_days": 0,
+          "days_after_field_victory": 22,
+          "fleet_retained": false,
+          "min_supplies": 58,
+          "started": true,
+          "surrendered": true,
+          "treasury_after_field_victory": 135.0,
+          "treasury_at_end": 143.0
+        }
+      },
+      "target": "istanbul_byz"
+    },
+    "western_eurasia_1444": {
+      "attacker": "ottomans",
+      "counterfactual_soldiers": 7800,
+      "defender": "byzantium",
+      "forecasts": {
+        "artillery_twenty_percent": {
+          "attack": 7138.6,
+          "defense": 5103.3,
+          "fortified": 5103.3,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "baseline": {
+          "attack": 6635.2,
+          "defense": 5103.3,
+          "fortified": 5103.3,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "cavalry_twenty_percent": {
+          "attack": 6589.4,
+          "defense": 5103.3,
+          "fortified": 5103.3,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "commander_shock_two": {
+          "attack": 7298.7,
+          "defense": 5103.3,
+          "fortified": 5103.3,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "discipline_eighty_five": {
+          "attack": 5639.9,
+          "defense": 5103.3,
+          "fortified": 5103.3,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "discipline_one_fifteen": {
+          "attack": 7630.5,
+          "defense": 5103.3,
+          "fortified": 5103.3,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "fort_one": {
+          "attack": 6635.2,
+          "defense": 3492.7,
+          "fortified": 6758.9,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "hills": {
+          "attack": 6978.4,
+          "defense": 4751.5,
+          "fortified": 4751.5,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "infantry_only": {
+          "attack": 6864.0,
+          "defense": 5103.3,
+          "fortified": 5103.3,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "morale_fifty": {
+          "attack": 5142.3,
+          "defense": 5103.3,
+          "fortified": 5103.3,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "mountains": {
+          "attack": 6635.2,
+          "defense": 5650.1,
+          "fortified": 5650.1,
+          "supply": 1.0,
+          "wins_field": true
+        },
+        "negative_treasury": {
+          "attack": 5308.2,
+          "defense": 5103.3,
+          "fortified": 5103.3,
+          "supply": 0.8,
+          "wins_field": true
+        },
+        "plains": {
+          "attack": 7207.2,
+          "defense": 3905.2,
+          "fortified": 3905.2,
+          "supply": 1.0,
+          "wins_field": true
+        }
+      },
+      "origin": "edirne",
+      "siege_trials": {
+        "artillery_200": {
+          "blockaded_days": 0,
+          "days_after_field_victory": 28,
+          "fleet_retained": false,
+          "min_supplies": 46,
+          "started": true,
+          "surrendered": true,
+          "treasury_after_field_victory": 185.0,
+          "treasury_at_end": 192.1
+        },
+        "baseline": {
+          "blockaded_days": 0,
+          "days_after_field_victory": 43,
+          "fleet_retained": false,
+          "min_supplies": 16,
+          "started": true,
+          "surrendered": true,
+          "treasury_after_field_victory": 185.0,
+          "treasury_at_end": 192.1
+        },
+        "equipment_one": {
+          "blockaded_days": 0,
+          "days_after_field_victory": 28,
+          "fleet_retained": false,
+          "min_supplies": 46,
+          "started": true,
+          "surrendered": true,
+          "treasury_after_field_victory": 165.0,
+          "treasury_at_end": 172.1
+        },
+        "galley_blockade": {
+          "blockaded_days": 21,
+          "days_after_field_victory": 22,
+          "fleet_retained": true,
+          "min_supplies": 58,
+          "started": true,
+          "surrendered": true,
+          "treasury_after_field_victory": 161.0,
+          "treasury_at_end": 161.0
+        },
+        "siege_commander_two": {
+          "blockaded_days": 0,
+          "days_after_field_victory": 22,
+          "fleet_retained": false,
+          "min_supplies": 58,
+          "started": true,
+          "surrendered": true,
+          "treasury_after_field_victory": 185.0,
+          "treasury_at_end": 185.0
+        }
+      },
+      "target": "constantinople"
+    }
+  }
+}

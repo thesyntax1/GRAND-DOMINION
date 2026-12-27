@@ -171,7 +171,7 @@ func advance_day(world: WorldState) -> void:
                     (
                         (
                             9.0
-                            + float(artillery) / 130.0
+                            + float(artillery) / 60.0
                             + int(army["commander"]["siege"]) * 3.0
                             + int(siege["equipment"]) * 3.0
                             + pressure * 5.0

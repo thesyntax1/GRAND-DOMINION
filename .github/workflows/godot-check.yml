@@ -84,8 +84,8 @@ jobs:
           cp build/visual/historical-naval_1280x720.png docs/screenshots/expansion-marmara-naval-1280.png
           cp build/visual/historical-naval_1366x768.png docs/screenshots/expansion-marmara-naval-1366.png
           cp build/visual/historical-siege_1366x768.png docs/screenshots/expansion-marmara-siege-1366.png
-          cp build/visual/balance-west_1280x720.png docs/screenshots/balance-before-west-1280.png
-          cp build/visual/balance-marmara_1366x768.png docs/screenshots/balance-before-marmara-1366.png
+          cp build/visual/balance-west_1280x720.png docs/screenshots/balance-after-west-1280.png
+          cp build/visual/balance-marmara_1366x768.png docs/screenshots/balance-after-marmara-1366.png
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs/screenshots
