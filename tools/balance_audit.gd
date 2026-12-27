@@ -2,6 +2,7 @@ extends SceneTree
 ## Read-only, deterministic simulation audit. No map, feature toggles or player orders.
 ## godot --headless --path . --script res://tools/balance_audit.gd -- \
 ##   before western_eurasia_1444 england 10
+##   campaign britain_polity_1444 scotland 50
 ## Writes aggregate evidence to ignored build/balance/. The observer is passive;
 ## run more than one observer to avoid attributing player inactivity to AI.
 ## A monthly balance is the game's pre-tick budget, not a list of every expense.
@@ -36,8 +37,8 @@ func _initialize() -> void:
 
 func _run() -> void:
     var args: PackedStringArray = OS.get_cmdline_user_args()
-    if args.size() != 4 or args[0] not in ["before", "after"] or not args[3].is_valid_int():
-        push_error("Usage: -- before|after scenario_id passive_observer years")
+    if args.size() != 4 or args[0] not in ["before", "after", "campaign"] or not args[3].is_valid_int():
+        push_error("Usage: -- before|after|campaign scenario_id passive_observer years")
         quit(1)
         return
     phase = args[0]
@@ -99,7 +100,7 @@ func _run() -> void:
         return
     var result: Dictionary = {
         "phase": phase,
-        "audit_version": 3,
+        "audit_version": 4 if phase == "campaign" else 3,
         "save_version": WorldState.SAVE_VERSION,
         "scenario_id": scenario_id,
         "observer": observer,
@@ -133,7 +134,13 @@ func _run() -> void:
         push_error("Cannot create the ignored audit output directory.")
         quit(1)
         return
-    var file := FileAccess.open(folder.path_join("%s-%s-%s.json" % [phase, scenario_id, observer]), FileAccess.WRITE)
+    # Keep the old before/after filenames byte-for-byte compatible with the
+    # archived Living World evidence. A distinct phase AND horizon-specific
+    # name prevent the 50-year campaign probe from replacing its 10-year run.
+    var output_name: String = "%s-%s-%s.json" % [phase, scenario_id, observer]
+    if phase == "campaign":
+        output_name = "campaign-%s-%s-%dy.json" % [scenario_id, observer, campaign_years]
+    var file := FileAccess.open(folder.path_join(output_name), FileAccess.WRITE)
     if file == null:
         push_error("Cannot write the audit output.")
         quit(1)
@@ -141,7 +148,7 @@ func _run() -> void:
     file.store_string(JSON.stringify(result, "  ") + "\n")
     file.close()
     print("BALANCE AUDIT: PASS: ", result["summary"])
-    print("AUDIT FILE: ", folder.path_join("%s-%s-%s.json" % [phase, scenario_id, observer]))
+    print("AUDIT FILE: ", folder.path_join(output_name))
     quit(0)
 
 
@@ -500,7 +507,14 @@ func _snapshot_year(anniversary: int) -> void:
         for member in members:
             treasury_by_country[member]["coalition_memberships"] += 1
     treasuries.sort()
+    # Archived v3 before/after snapshots used the upper middle for even-sized
+    # sets (two surviving countries yielded the larger treasury). Preserve
+    # those files, but use the mathematical median for the new v4 campaign
+    # baseline; all per-country amounts remain independently available.
     var median: float = 0.0 if treasuries.is_empty() else treasuries[treasuries.size() / 2]
+    if phase == "campaign" and treasuries.size() > 0 and treasuries.size() % 2 == 0:
+        var middle: int = treasuries.size() / 2
+        median = (treasuries[middle - 1] + treasuries[middle]) * 0.5
     years.append(
         {
             "year": anniversary,

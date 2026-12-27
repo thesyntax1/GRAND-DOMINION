@@ -32,6 +32,19 @@ jobs:
           python tools/historical/test_atlas.py
           python tools/historical/test_britain.py
 
+  campaign-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned Godot 4.8
+        run: ./scripts/install-godot.sh
+      - name: Reproduce three-scenario passive 10/50-year gameplay and disk-save baselines
+        run: ./scripts/run-campaign-audits.sh --check
+
   historical-source-rebuild:
     runs-on: ubuntu-latest
     timeout-minutes: 25

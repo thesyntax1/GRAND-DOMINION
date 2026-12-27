@@ -34,3 +34,5 @@
 | Bellek / gerçek cihaz | Pilot atlası 153.485 B. Yerel **Linux headless** pilot testinde yaklaşık **1,22 sn / 166 MiB peak RSS** (Godot editörü + test); bu Windows grafik oyun belleği veya FPS karşılığı değildir. Hedef AMD A9-9420/Radeon R5/4 GB Windows 10'da **30+ FPS ve <1 GB oyun RAM NOT VERIFIED**. |
 
 **Kapsam dışı:** Tam Avrupa/İrlanda/adalar, tarihsel county/idari eyaletler, tüm 1444 devletleri, başka doğrulanmış açılış yılları, 2.000+ eyalet ölçeği, gerçek hedef donanım profili ve belirli bir 1444 deniz yolculuğu kaydı. Bu aşama 1444'ün tüm haritasını yeniden yapmış gibi sunulamaz. Önceki Living World uzun barış/büyük hazine gibi denge borçları çözülmüş sayılmaz.
+
+**Sonraki ayrı gözlem:** [Üç seferli pasif 10/50 yıllık baz raporu](CAMPAIGN-AUDIT-V1.md), bu ilk pilot tesliminden sonra savaşsız Britanya ve hazine birikimini ölçer; oyuncunun gerçekten 50 yıl oynadığı veya tarihsel ekonominin doğru olduğu iddiası değildir.
