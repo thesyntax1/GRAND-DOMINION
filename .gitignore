@@ -1,0 +1,14 @@
+# Godot-generated imports, editor state, and shader cache
+.godot/
+
+# Locally installed engine (restore with scripts/install-godot.sh)
+.local/
+
+# Map-authoring tools / temporary previews
+__pycache__/
+*.pyc
+.cache/
+
+# Native export templates and generated game archives belong in Actions artifacts.
+build/
+dist/

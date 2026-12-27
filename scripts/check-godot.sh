@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Smoke-test the installed Godot editor and the project's main scene without a display.
+set -euo pipefail
+
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+godot="${GODOT_BIN:-$root/.local/bin/godot}"
+
+if [[ ! -x "$godot" ]]; then
+  if [[ -z "${GODOT_BIN:-}" ]] && command -v godot4 >/dev/null; then
+    godot="$(command -v godot4)"
+  elif [[ -z "${GODOT_BIN:-}" ]] && command -v godot >/dev/null; then
+    godot="$(command -v godot)"
+  else
+    echo "Godot bulunamadı. Önce ./scripts/install-godot.sh çalıştırın." >&2
+    exit 1
+  fi
+fi
+
+version="$("$godot" --headless --version)"
+if [[ ! "$version" == 4.8.* ]]; then
+  echo "Bu proje Godot 4.8 ile sınanır; bulunan sürüm: $version" >&2
+  exit 1
+fi
+printf 'Godot: %s\n' "$version"
+
+run_check() {
+  local output
+  if ! output="$("$godot" --headless --path "$root" "$@" 2>&1)"; then
+    printf '%s\n' "$output" >&2
+    return 1
+  fi
+  printf '%s\n' "$output"
+  if grep -Eq 'ERROR:|SCRIPT ERROR:|Parse Error:' <<< "$output"; then
+    echo "Godot hata kaydı üretti." >&2
+    return 1
+  fi
+}
+
+printf '\nProje içe aktarılıyor...\n'
+run_check --import
+printf '\nAna sahne çalıştırılıyor...\n'
+run_check --quit-after 3
+printf '\nSimülasyon, harita ve kayıt testleri çalıştırılıyor...\n'
+run_check --script res://tests/test_campaign.gd
+printf '\nAskeri hareket, savaş, ikmal ve kayıt testleri çalıştırılıyor...\n'
+run_check --script res://tests/test_military.gd
+printf '\nSavaş ilanı, haftalık rakip hamleleri, barış ve kayıt testleri çalıştırılıyor...\n'
+run_check --script res://tests/test_war_ai.gd
+printf '\nGodot 4.8 ve proje doğrulandı.\n'
