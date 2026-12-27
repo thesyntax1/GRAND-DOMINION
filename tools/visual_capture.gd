@@ -70,14 +70,7 @@ func _capture() -> void:
         state.naval.build_ship(state, "ottomans", "bursa_ot", "galleys")
         state.naval.build_ship(state, "ottomans", "bursa_ot", "transports")
     elif view == "historical-siege":
-        var army_id: String = state._create_army("ottomans", "istanbul_eu_ot", 4000)
-        state.diplomacy.declare_war(state, "byzantium")
-        state.issue_order(army_id, "istanbul_byz")
-        state.advance_days(int(state.armies[army_id]["days_left"]))
-        if state.events.pending_id != "":
-            state.events.choose(state, "decline")  # Explicitly dismiss the fictional supply option.
-        if not state.sieges.sieges.has("istanbul_byz"):
-            push_error("The historical siege screenshot did not start a real siege.")
+        if not _prepare_historical_siege(state):
             quit(1)
             return
 
@@ -101,6 +94,7 @@ func _capture() -> void:
         elif view in ["naval", "historical-naval"]:
             if view == "historical-naval":
                 screen._map.select_province("bursa_ot")
+                screen._map.focus_on_province("bursa_ot")
             screen._context_dock.select("naval")
         elif view == "historical-siege":
             screen._map.select_province("istanbul_eu_ot")
@@ -141,3 +135,36 @@ func _capture() -> void:
         return
     print("VISUAL CAPTURE: ", path, " (", image.get_width(), "x", image.get_height(), ")")
     quit(0)
+
+
+func _prepare_historical_siege(state: WorldState) -> bool:
+    var army_id: String = state._create_army("ottomans", "istanbul_eu_ot", 4000)
+    if not state.diplomacy.declare_war(state, "byzantium") or not state.issue_order(army_id, "istanbul_byz"):
+        push_error("The historical siege could not begin a real land war.")
+        return false
+    state.advance_days(int(state.armies[army_id]["days_left"]))
+    if state.events.pending_id != "":
+        state.events.choose(state, "decline")  # Explicitly dismiss the fictional supply option.
+    if not state.sieges.sieges.has("istanbul_byz"):
+        push_error("The historical siege did not start a real siege.")
+        return false
+    # Show actual progress, equipment and sea blockade, not a freshly begun 0%.
+    if not state.sieges.equip_siege(state, army_id):
+        push_error("Could not equip the active siege for visual review.")
+        return false
+    if not state.naval.build_ship(state, "ottomans", "bursa_ot", "galleys"):
+        push_error("Could not build a real blockade galley for visual review.")
+        return false
+    var fleet_id: String = state.naval.fleet_for_port(state, "bursa_ot", "ottomans")
+    if not state.naval.order_patrol(state, fleet_id):
+        push_error("Could not sortie the galley for visual review.")
+        return false
+    state.advance_days(6)
+    if (
+        not state.sieges.sieges.has("istanbul_byz")
+        or int(state.sieges.sieges["istanbul_byz"]["progress"]) <= 0
+        or state.naval.blockade(state, "istanbul_byz") <= 0.0
+    ):
+        push_error("The displayed siege and blockade did not actually advance.")
+        return false
+    return true
