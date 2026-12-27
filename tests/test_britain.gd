@@ -362,6 +362,12 @@ func _check_source_frame(game: GameScreen, resolution: String) -> void:
         and london.y > 80 and edinburgh.y > 80
         and london.y < map.size.y - 65 and edinburgh.y < map.size.y - 65,
         resolution + " frames both capital points outside the side inspector and bars")
+    var island: Rect2 = map._land_rects[0]
+    var upper_left: Vector2 = map.world_to_screen(island.position)
+    var lower_right: Vector2 = map.world_to_screen(island.end)
+    _check(upper_left.x > 30 and upper_left.y > 80
+        and lower_right.x < inspector_left - 7 and lower_right.y < map.size.y - 70,
+        resolution + " frames the entire mainland outside the inspector and bars")
 
 
 func _test_menu_flow() -> void:

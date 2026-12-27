@@ -232,7 +232,11 @@ func frame_source_theatre() -> void:
     var scenario_id: String = str(state.scenario.get("id", ""))
     if scenario_id not in [ScenarioCatalog.MARMARA_ID, ScenarioCatalog.BRITAIN_ID]:
         return
-    zoom = clampf(minf(size.x / _world_size.x, size.y / _world_size.y) * 0.93, MIN_ZOOM, MAX_ZOOM)
+    # Keep the entire main island above the status bar and left of the
+    # inspector at both 1280x720 and 1366x768; the old regional slice keeps
+    # its closer framing. Players can zoom or pan freely afterwards.
+    var fit_margin: float = 0.85 if scenario_id == ScenarioCatalog.BRITAIN_ID else 0.93
+    zoom = clampf(minf(size.x / _world_size.x, size.y / _world_size.y) * fit_margin, MIN_ZOOM, MAX_ZOOM)
     pan = Vector2(-115, 0) if scenario_id == ScenarioCatalog.BRITAIN_ID else Vector2(-70, 0)
     queue_redraw()
 
