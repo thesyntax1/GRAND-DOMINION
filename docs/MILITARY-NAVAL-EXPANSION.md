@@ -27,21 +27,25 @@
 | **PASS · Linux Godot 4.8 headless** | `./scripts/check-godot.sh` | Proje içe aktarma, başsız açılış; `test_campaign`, `test_military`, `test_war_ai`, `test_strategy`, `test_strategy_ui`, `test_historical`, `test_expansion`, `test_expansion_ui` **sekiz paket** PASS. Eski 23 devletin ikişer yıllık taraması ve 3+ yıllık JSON devamı; yeni iki seferde 750 gün + kayıt sonrası 30 günlük eşitlik; gerçek filo/yük/çıkarma/kuşatma düğmeleri ve 1280×720/1366×768 sığma. |
 | **PASS · bağımsız geometri** | `PYTHONPATH=.local/maptools python3 tools/historical/test_atlas.py` | 11 hücre, 10 kara kenarı ve üç geçilemeyen `sea_links`; küçük deniz grafında 5 zon/4 bağ/7 limanın fiziksel zon/kıyı yakınlığı; büyük grafın 10 zon/11 bağ/20 liman **şematik** olduğu açıkça işaretlenir. |
 | **PASS · yerel .pck paket smoke** | `./scripts/make-windows-launcher.sh`; [SHA-256](../downloads/GRAND-DOMINION-win64-launcher.zip.sha256): `c5054f5cc34d7feaf82aba0b1c76fa8d4c1e48b46b0aa2853c3c8f32f54dd443` | Godot 4.8 ile paket export/açılış; iki `data/naval/` JSON'u ve kaynaklı atlas/olay PCK'de. Tek tıkla Windows başlatıcı **Windows EXE üzerinde yeni grafik/performans testi değildir**. |
-| **NOT VERIFIED · yeni Windows native CI/export** | `Windows portable package` işinin genişleme commit'inde başarılı sonucu gerekir | Eski `990eaec` Windows CI başarısı yeni v6'nın kanıtı değil. |
-| **NOT VERIFIED · yeni Godot grafik yakalaması** | `Godot 4 checks / visual-capture` işinin genişleme commit'inde başarılı sonucu gerekir | Önce/sonra dosyalarının *sonra* tarafı grafik işinin bitmesiyle gerçek Godot PNG'si olarak yayımlanacak. Başsız UI testi görüntü yerine geçmez. |
+| **PASS · Windows CI/export** | [Windows portable package · `c3145b2` · run 52146471879](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52146471879) | Windows 2022'de resmî Godot 4.8 ile **sekiz** başsız test, x64 EXE + PCK export, paket açılış smoke ve `GRAND-DOMINION-windows-x64` ZIP/SHA-256 artifact yüklemesi tamamlandı. **Fiziksel hedef Windows 10/4 GB cihazında grafik test değildir.** |
+| **PASS · gerçek Godot kareleri** | [Godot 4 checks · `c3145b2` · run 52146471899](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52146471899), [PNG yayın commit'i `392a364`](https://github.com/thesyntax1/GRAND-DOMINION/commit/392a364) | Godot/topoloji/15 grafik sahne yakalaması işleri PASS. Xvfb + Godot 4.8 Compatibility ile **gerçek** 1280×720/1366×768 PNG'leri üretildi. Yeni v6 filo ve %23 ilerlemeli aktif abluka/kuşatma sahnesi; görüntü testi **FPS/RAM ölçümü değildir**. |
 
 Önceki tarihsel referans diliminin [Godot/topoloji/görsel CI'sı](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52139141441) ve [Windows CI'sı](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52139141401) `990eaec` içindir; **yeni genişlemenin CI kanıtı değildir**.
 
 ## Gerçek Godot görüntüleri: önce / sonra
 
-Aşağıdaki *önce* kareleri ilk kaynaklı dilimden sonra Godot'un çizdiği eski PNG'lerin **değiştirilmemiş kopyalarıdır**; yeni `after-*`/`historical-*` ve `expansion-*` kareleri aynı `tools/visual_capture.gd` aracının Xvfb + Compatibility çalışmasıyla elde edilecek. PNG boyutları dosyanın içinde doğrulanır; görseller çizim maketi, yeniden örneklenmiş kolaj veya FPS kanıtı değildir.
+Aşağıdaki *önce* kareleri ilk kaynaklı dilimden sonra Godot'un çizdiği eski PNG'lerin **değiştirilmemiş kopyalarıdır**. *Sonra* kareleri [yeni grafik CI](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52146471899) tarafından aynı `tools/visual_capture.gd` aracıyla Xvfb + Godot 4.8 Compatibility kullanılarak çizildi. PNG başlıklarında 1280×720 ve 1366×768 piksel boyutları ayrıca denetlendi; görseller maket, yeniden örneklenmiş kolaj veya FPS kanıtı değildir.
 
-| Aynı sefer/kadraj | Önce — beş sekmeli v5 | Sonra — altı sekmeli v6 (grafik CI tamamlandığında) |
+| Aynı sefer/kadraj | Önce — beş sekmeli v5 | Sonra — altı sekmeli v6, [grafik CI PASS](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52146471899) |
 | --- | --- | --- |
 | **Batı Avrasya, 1280×720** | ![v5 şematik sefer, gerçek Godot](screenshots/before-expansion-game-1280.png) | ![v6 şematik sefer, Godot yakalama](screenshots/after-game-1280.png) |
 | **Kaynaklı Boğazlar, 1366×768** | ![v5 Boğazlar seferi, gerçek Godot](screenshots/before-expansion-marmara-1366.png) | ![v6 Boğazlar seferi, Godot yakalama](screenshots/historical-game-1366.png) |
 
-Yeni etkileşim görünümleri: [Batı Avrasya filo · 1280](screenshots/expansion-naval-1280.png) · [1366](screenshots/expansion-naval-1366.png) · [Boğazlar filo · 1280](screenshots/expansion-marmara-naval-1280.png) · [1366](screenshots/expansion-marmara-naval-1366.png) · [gerçek kuşatma · 1366](screenshots/expansion-marmara-siege-1366.png). **Grafik CI tamamlanana kadar bu yeni dosyaların PASS durumu yoktur.**
+**Yeni gerçek etkileşim görüntüleri (PASS):** [Batı Avrasya filo · 1280](screenshots/expansion-naval-1280.png) · [1366](screenshots/expansion-naval-1366.png) · [Boğazlar filo · 1280](screenshots/expansion-marmara-naval-1280.png) · [1366](screenshots/expansion-marmara-naval-1366.png) · [abluka desteğiyle %23 ilerlemiş gerçek kale kuşatması · 1366](screenshots/expansion-marmara-siege-1366.png). İlk kıyı görüntüsünde sağ panelde liman ve filo sayısı, sonuncusunda erzak 88/100, savunma morali 76/100, ekipman 1/3 ve haritada tek filo işareti görünür. Bu sayılar kodun ürettiği o andaki oyun durumu, tarihsel sayım değildir.
+
+| Boğazlar · gerçek liman/filo ekranı, 1366×768 | Boğazlar · abluka destekli etkin kuşatma, 1366×768 |
+| --- | --- |
+| ![Seçilmiş Bursa limanı ve Marmara filosu, Godot görüntüsü](screenshots/expansion-marmara-naval-1366.png) | ![Aktif kuşatma yüzde 23, ikmal 88, ekipman 1 ve Marmara'da kadırga, Godot görüntüsü](screenshots/expansion-marmara-siege-1366.png) |
 
 ## Değişen ana dosyalar
 
@@ -53,5 +57,6 @@ Yeni etkileşim görünümleri: [Batı Avrasya filo · 1280](screenshots/expansi
 ## NOT VERIFIED / kasıtlı olarak uygulanmayanlar
 
 - **Hedef fiziksel cihaz:** AMD A9-9420 / Radeon R5 / Windows 10 / **4 GB RAM** üzerinde elle oynama, 30 FPS ve oyun RAM'inin 1 GB altında kalması **ölçülmedi**. Godot headless/CI ve görüntü yakalama bunu kanıtlamaz. Büyük haritada CPU/profil, uzun grafik oturumu ve erişilebilirlik/a11y ayrıca sınanmalı.
+- **Windows CI artifact'ının bağımsız yerel açılışı:** Actions'ta ZIP/SHA-256 yükleme **PASS**; ancak bu sandbox, Actions'ın dış blob indirme adresine erişemediğinden CI artifact'ını buraya indirip ayrıca açmadık. Depodaki **ayrı tek tıkla başlatıcı ZIP'i** yerelde özet/ZIP/PCK içeriğiyle doğrulandı; iki paketin test kanıtları karıştırılmamalı.
 - 1444'ün kesin siyasi/idari sınırları, gerçek nüfus ve tarihsel birlik/gemi/liman envanteri, kaynak kapsamındaki boşlukların sahipliği, Batı Avrasya deniz grafının fiziksel/historik kıyı uyumu, 150–2.000+ eyalette performans ve tüm dünya kapsamı doğrulanmadı.
-- **İttifak, vasallık, koalisyon**, çok devletli barış pazarlığı/toprak iadesi, bağımsız isyancı ordusu, okçu/denizcilik teknoloji ağacı, tam kültür/din ve kapsamlı tarihsel olay zinciri **uygulanmadı**. Kaleli düşman kıyısına denizden doğrudan çıkarma tasarlanmadı; kaleye karadan kuşatma gerekir.
+- **İttifak, vasallık, koalisyon**, çok devletli barış pazarlığı/toprak iadesi, bağımsız isyancı ordusu, okçu/denizcilik teknoloji ağacı, tam kültür/din ve kapsamlı tarihsel olay zinciri **uygulanmadı**. AI savaşta kadırga inşa edip düşman limanını abluka edebilir, fakat **kendiliğinden taşıma filosuyla çıkarma yapmaz**. Kaleli düşman kıyısına doğrudan denizden çıkarma tasarlanmadı; kaleye karadan kuşatma gerekir.

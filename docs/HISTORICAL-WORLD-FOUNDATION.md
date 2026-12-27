@@ -57,4 +57,6 @@ Cliopatria'nın kendi [README'si](https://github.com/Seshat-Global-History-Datab
 
 [Kaynaklı menü](screenshots/historical-menu-1366.png), [temsili yerleşim paneli](screenshots/historical-city-1366.png) ve [kurgusal karar penceresi](screenshots/historical-event-1366.png) de gerçek Godot çıktısıdır. O zamanki CI'da varsayılan şematik sefer görüntüsü değişmemişti; **şimdiki** [`after-game-1366.png`](screenshots/after-game-1366.png) genişlemenin yeni arayüz yakalamasıyla yeniden üretilebilir. İlk dilimde oynanış için altı paket vardı, güncel kontrol **sekiz** test içerir.
 
+**Genişleme güncellemesi:** [Yeni Godot/topoloji/grafik CI PASS](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52146471899) ve [yeni Windows x64 test/export/artifact CI PASS](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52146471879); bunlar yukarıdaki `990eaec` temel raporundan **farklı** commit'e aittir. Gerçek filo ve kuşatma görüntüleri, kayıt göçü ve eksik kapsam listesi [Military & Naval Expansion v1](MILITARY-NAVAL-EXPANSION.md) sayfasındadır.
+
 **Henüz NOT VERIFIED:** Hedef Windows 10 / 4 GB düşük donanım makinesinde FPS/RAM ve 30 FPS / 1 GB altı RAM hedefi; 2.000+ eyalette ölçeklenme, tüm dünya/1444'ün doğrulanmış idari haritası. Başsız Godot süresi, CI ekran görüntüsü veya Windows export testi gerçek donanım performansı değildir.
