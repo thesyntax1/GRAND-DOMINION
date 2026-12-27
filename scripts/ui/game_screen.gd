@@ -802,16 +802,9 @@ func _on_strategy_event(report: Dictionary) -> void:
 func _on_treaty_event(report: Dictionary) -> void:
     # Player trade already has a localized StrategyPanel message. The treaty
     # signal additionally records every AI–AI trade for the audit, not UI spam.
-    if report["kind"] == "trade" or world.player_country_id not in [str(report["actor"]), str(report["target"])]:
-        return
-    var kind: String = str(report["kind"])
-    var action: String = str(report["type"])
-    var other: String = str(report["target"] if report["actor"] == world.player_country_id else report["actor"])
-    var label: String = str(world.countries[other]["short_name"])
-    var text: String = "%s · %s: %s" % [label, kind.capitalize(), action.capitalize()]
-    if action == "aid":
-        text += " · %.1f D gerçek yardım" % float(report["amount"])
-    _show_status(text)
+    var message: String = CampaignFeedback.treaty(world, report)
+    if message != "":
+        _show_status(message)
 
 
 func _on_tax_changed(value: float) -> void:

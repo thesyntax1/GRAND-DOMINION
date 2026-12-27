@@ -470,6 +470,10 @@ func _test_player_treaty_ui() -> void:
     )
     _check(screen._diplomacy_card.treaty_summary.text.contains("SALDIRMAZLIK"), "actual duration appears in drawer")
     _check(
+        screen._status_label.text.contains("Saldırmazlık: imzalandı"),
+        "player-facing treaty history names the actual binding pact in Turkish"
+    )
+    _check(
         button.text == "NAP'I FESHET" and button.tooltip_text.contains("30 ilişki"), "UI exposes breach consequences"
     )
     button.pressed.emit()
@@ -477,6 +481,7 @@ func _test_player_treaty_ui() -> void:
         not state.treaties.protected("ottomans", "byzantium") and not screen._declare_button.disabled,
         "UI renunciation reopens a lawful border war"
     )
+    _check(screen._status_label.text.contains("Saldırmazlık: feshedildi"), "paid breach appears in the player journal")
     screen.queue_free()
     await process_frame
 

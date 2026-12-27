@@ -213,6 +213,7 @@ func _configure_drawer(screen: GameScreen, state: WorldState, view: String, livi
             or not state.treaties.protected("ottomans", "byzantium")
             or not screen._declare_button.disabled
             or not screen._diplomacy_card.treaty_summary.text.contains("SALDIRMAZLIK")
+            or not screen._status_label.text.contains("Saldırmazlık: imzalandı")
         ):
             push_error("The trade/NAP buttons did not change real state and the war gate.")
             return false

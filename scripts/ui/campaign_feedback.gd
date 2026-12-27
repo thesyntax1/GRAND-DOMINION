@@ -96,6 +96,55 @@ static func siege(world: WorldState, report: Dictionary) -> String:
     return ""
 
 
+static func treaty(world: WorldState, report: Dictionary) -> String:
+    # Internal event keys remain stable in saves/audits; only the player's
+    # visible journal is localized. Third-party trades do not flood the footer.
+    var kind: String = str(report["kind"])
+    var actor: String = str(report["actor"])
+    var target: String = str(report["target"])
+    if kind == "trade" or world.player_country_id not in [actor, target]:
+        return ""
+    var other: String = target if actor == world.player_country_id else actor
+    var kind_label: String = str(
+        (
+            {
+                "alliance": "İttifak",
+                "nonaggression": "Saldırmazlık",
+                "vassalage": "Himaye",
+                "independence": "Bağımsızlık",
+                "coalition": "Koalisyon",
+                "alliance_defense": "İttifak savunması",
+                "vassal_defense": "Himaye savunması",
+                "coalition_defense": "Koalisyon savunması"
+            }
+            . get(kind, kind)
+        )
+    )
+    var action: String = str(report["type"])
+    var action_label: String = str(
+        (
+            {
+                "signed": "imzalandı",
+                "upgraded": "daha güçlü bir bağa dönüştü",
+                "expired": "süresi doldu",
+                "broken": "feshedildi",
+                "release": "serbest bırakıldı",
+                "independence": "ayrılık gerçekleşti",
+                "leave_coalition": "koalisyondan ayrıldı",
+                "joined": "savunma savaşına katıldı",
+                "aid": "ücretli savunma yardımı",
+                "unfulfilled": "yardım karşılanamadı",
+                "conflict": "çelişen taahhüt"
+            }
+            . get(action, action)
+        )
+    )
+    var text: String = "%s · %s: %s" % [world.countries[other]["short_name"], kind_label, action_label]
+    if action == "aid":
+        text += " · %.1f D aktarıldı" % float(report["amount"])
+    return text
+
+
 static func war(world: WorldState, report: Dictionary) -> String:
     var target: String = str(report["target"])
     match str(report["type"]):

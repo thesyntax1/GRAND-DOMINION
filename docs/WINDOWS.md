@@ -2,9 +2,15 @@
 
 **Varsayılan 1444 bölgesel prototip + ayrı, küçük Boğazlar kaynak dilimi · Windows 10/11 64 bit · Godot 4.8 Compatibility (2D)**
 
-Oyunda harita ana alandır: üstte tarih, hazine, aylık gelir/gider, nüfus ve bilgi görünür; `DEVLET` bütçesini açar; sağda `EYALET / ŞEHİR / ORDU / FİLO / DİPLO / BÜTÇE` sekmeleri vardır. Yakınlaştırınca şehir noktalarına tıklayabilirsin. 100 yerleşim, 50 şematik eyaletin içindedir; pazarlar gerçek aylık gelire eklenir. Kendi limanında gemi yapıp `FİLO` sekmesinden komşu deniz zonuna seyret, orduyu taşı ve kalesiz düşman kıyısına çıkarma yap; `ORDU` sekmesinden birlik topla, komutan eğit ve kaleli hedefte kuşatma erzak/ekipmanını yönet. **v6** kayıt eski v1–v5 kayıtları göç ederek açar; yedek korunur. Tarihsel liman/bölge envanteri iddiası yoktur.
+Oyunda harita ana alandır: üstte tarih, hazine, aylık gelir/gider, nüfus ve bilgi görünür; `DEVLET` bütçesini açar; sağda `EYALET / ŞEHİR / ORDU / FİLO / DİPLO / BÜTÇE` sekmeleri vardır. Yakınlaştırınca şehir noktalarına tıklayabilirsin. 100 yerleşim, 50 şematik eyaletin içindedir; pazarlar gerçek aylık gelire eklenir. Kendi limanında gemi yapıp `FİLO` sekmesinden komşu deniz zonuna seyret, orduyu taşı ve kalesiz düşman kıyısına çıkarma yap; `ORDU` sekmesinden birlik topla, komutan eğit ve kaleli hedefte kuşatma erzak/ekipmanını yönet. **v7** kayıt eski v1–v6 kayıtları göç ederek açar; yedek korunur. `DİPLO` ile süreli ittifak/saldırmazlık/himaye/koalisyonu kur, fesih bedelini gör; gerçekten savaş, savunma yardımı ve gelir/haracı etkiler. [Living World kanıtı ve sınırları](LIVING-WORLD-V1.md). Tarihsel liman/bölge envanteri iddiası yoktur.
 
-## En kolay yol: tek tıkla kurulum paketi
+## Güncel Living World v1: doğrudan EXE + PCK
+
+[Windows 2022 Godot 4.8 test/export CI çalışmasının](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52161844861) **Artifacts → GRAND-DOMINION-windows-x64** dosyasını indir, içindeki ZIP'i tamamen çıkar ve `GRAND-DOMINION.exe` dosyasını aç. Bu çevrimdışı ZIP v7 ve Living World kodunu içerir; `GRAND-DOMINION.pck` ile EXE aynı dizinde kalmalıdır. Başsız CI açılışı, hedef 4 GB Windows cihazındaki grafik FPS/RAM **ölçümü değildir**. GitHub artifact'ı 30 gün saklanır; süresi dolarsa aşağıdaki Windows kaynak derleme komutuyla güncel ZIP oluştur.
+
+## Arşivdeki tek tıkla kurulum paketi (yalnız eski Balance v1)
+
+**Bu başlatıcının PCK'si Living World v1 antlaşmalarını içermez.** Son sürümü denemek için üstteki CI artifact'ını kullan. Eski pakete ihtiyacın varsa:
 
 1. **Balance v1 ile yenilenen** [GRAND-DOMINION-win64-launcher.zip](../downloads/GRAND-DOMINION-win64-launcher.zip) dosyasını indir. Dosyanın [SHA-256 özeti](../downloads/GRAND-DOMINION-win64-launcher.zip.sha256) yanında yer alır (`f424da261bbe3e8da031bc8b6bc1e27c246cc8f1dc9a3af997bd83f194d855cc`). Depo özelse GitHub oturumunla giriş yapman gerekebilir.
 2. ZIP dosyasını **tamamen** kendi yazma iznin olan bir klasöre çıkar (ör. Belgeler). ZIP'in içinden doğrudan çalıştırma.
@@ -19,7 +25,7 @@ Oyun içindeki **KAYDET** düğmesi çalışır. Varsayılan seferin kaydı `%AP
 
 ## Doğrudan Windows EXE + PCK (tam çevrimdışı paket)
 
-Depodaki **Actions → Windows portable package → başarılı çalışma → Artifacts → GRAND-DOMINION-windows-x64** yolunda bir artifact varsa indir. Artifact içindeki oyun ZIP'ini tamamen çıkar ve `GRAND-DOMINION.exe` dosyasını aç; ek indirme gerekmez. GitHub Actions çalıştırma hakkı veya faturalandırma sınırı yüzünden bu artifact oluşturulamıyorsa yukarıdaki tek tıklamalı paketi kullan.
+Yukarıdaki **güncel Living World v1** CI artifact'ı zaten EXE + PCK'nin çevrimdışı ZIP'idir. GitHub artifact'ı yoksa aşağıdaki komutla yerel kaynaklardan üret; arşivdeki tek tıklamalı Balance v1 PCK'sinin v7 antlaşmaları içerdiğini varsayma.
 
 Alternatif olarak Windows bilgisayarında kaynak depodan şu komutu çalıştırarak yerel, çevrimdışı ZIP'i üretebilirsin:
 
@@ -27,6 +33,6 @@ Alternatif olarak Windows bilgisayarında kaynak depodan şu komutu çalıştır
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
 ```
 
-Betik resmî Godot Windows editörünü ve export şablonlarını sabitlenmiş SHA-256 özetleriyle doğrular; Windows üzerinde **dokuz** test paketini (kaynaklı Boğazlar, deniz/kuşatma/kayıt göçü, uzun sefer, gerçek UI emirleri ve 10 yıllık denge denemeleri dahil) çalıştırır, oyunu dışa aktarır, başsız açılışını dener ve `dist/GRAND-DOMINION-windows-x64.zip` dosyasını oluşturur. İlk derlemede yaklaşık 1,35 GB şablon indirilir. ZIP dosyası ve özetleri Git'e eklenmez. **Balance v1 Windows CI PASS:** [Godot 4.8 x64 test/export ve ZIP artifact](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52151249788). Önceki genişleme artifact'ları yeni ekonomi ve AI kodunu içermez. Bu, hedef 4 GB cihazın grafik ölçümü değildir.
+Betik resmî Godot Windows editörünü ve export şablonlarını sabitlenmiş SHA-256 özetleriyle doğrular; Windows üzerinde **10** test paketini (Living World antlaşma/AI/v6→v7 kayıt dahil) çalıştırır, oyunu dışa aktarır, başsız açılışını dener ve `dist/GRAND-DOMINION-windows-x64.zip` ile SHA-256 dosyasını oluşturur. İlk derlemede yaklaşık 1,35 GB şablon indirilir. ZIP ve özetleri Git'e eklenmez. [Güncel Windows test/export/ZIP CI](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52161844861) PASS; **gerçek hedef cihazda FPS/RAM ölçümü değildir**.
 
-**Sınır:** Bölgesel prototipte kuşatma, kadırga/taşıma filosu, abluka ve kalesiz kıyıya çıkarma **çalışır**; ittifak/vasallık/koalisyon ve tam dünya yoktur. Windows CI başsız testi bile AMD A9-9420/Radeon R5/4 GB hedef cihazında grafik FPS/RAM ölçümü yerine geçmez.
+**Sınır:** Bölgesel prototipte ittifak/vasallık/koalisyon ile kuşatma, filo, abluka ve kalesiz kıyıya çıkarma **çalışır**; 1444→2026 tek dünya, 2.000 eyalet ve 100+ devlet yoktur. Windows CI başsız testi bile AMD A9-9420/Radeon R5/4 GB hedef cihazında grafik FPS/RAM ölçümü yerine geçmez.
