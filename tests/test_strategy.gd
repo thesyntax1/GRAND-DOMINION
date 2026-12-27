@@ -1,5 +1,5 @@
 extends SceneTree
-## Economy, politics, diplomacy, technology, AI and version 4 save integration.
+## Economy, cities, politics, diplomacy, technology, AI and version 5 saves.
 ## Run with: godot --headless --path . --script res://tests/test_strategy.gd
 
 const TEST_SAVE := "user://tests/grand_dominion_strategy.json"
@@ -12,6 +12,7 @@ func _initialize() -> void:
 
 func _run() -> void:
     _test_budget_and_research()
+    _test_cities_and_save_migration()
     _test_trade_and_war()
     _test_battle_aftermath()
     _test_unrest_and_ai()
@@ -105,6 +106,93 @@ func _test_budget_and_research() -> void:
     _check(state.strategy.set_policy(state, "relief"), "switch to welfare once cooldown ends")
     _check(state.strategy.trade_income(state, "ottomans") < neutral_trade, "welfare sacrifices trade revenue")
     _check(not state.strategy.set_policy(state, "unknown"), "unknown policy rejected")
+
+
+func _test_cities_and_save_migration() -> void:
+    var state: WorldState = _new_world()
+    _check(state.cities.cities.size() == 100, "100 named settlements are scenario data, not duplicated provinces")
+    for id in state.province_order:
+        var ids: Array = state.cities.by_province[id]
+        _check(ids.size() == 2, id + " has a center and another named settlement")
+        var people: int = (
+            int(state.cities.cities[ids[0]]["population"]) + int(state.cities.cities[ids[1]]["population"])
+        )
+        _check(people <= int(state.provinces[id]["population"]), id + " city people are part of province population")
+    var target: String = "edirne:1"
+    _check(state.cities.cities[target]["name"] == "Tekirdağ", "Edirne contains a distinct named coastal town")
+    _check(not state.cities.build_market(state, "bad-city"), "unknown settlement cannot receive investment")
+    _check(not state.cities.build_market(state, "paris:0"), "foreign settlement cannot receive investment")
+    var before_trade: float = float(state.monthly_balance("ottomans")["trade"])
+    var before_treasury: float = float(state.player_country()["treasury"])
+    var cost: int = state.cities.market_cost(target)
+    _check(state.cities.build_market(state, target), "port market is a real player decision")
+    _check(state.cities.cities[target]["market"] == 1, "market level changes after investment")
+    _check(float(state.player_country()["treasury"]) == before_treasury - cost, "city investment spends treasury")
+    _check(float(state.monthly_balance("ottomans")["trade"]) > before_trade, "city market raises actual trade")
+    var before_people: int = int(state.cities.cities[target]["population"])
+    state.advance_days(31)
+    _check(int(state.cities.cities[target]["population"]) > before_people, "city inhabitants grow with province")
+    before_people = int(state.cities.cities[target]["population"])
+    _check(state.recruit_in_province("edirne"), "city test recruits from its parent province")
+    _check(int(state.cities.cities[target]["population"]) < before_people, "recruitment reduces city population too")
+    var baseline: Dictionary = state.to_save_data()
+    var restored: WorldState = _new_world()
+    _check(restored.apply_save_data(baseline), "v5 save restores changed city population and market")
+    _check(restored.to_save_data() == baseline, "city + economy checkpoint round-trips exactly")
+    var invalid: Dictionary = baseline.duplicate(true)
+    invalid["cities"][target]["market"] = 4
+    _reject(state, baseline, invalid, "out-of-range market rejected")
+    invalid = baseline.duplicate(true)
+    invalid["cities"][target]["population"] = -1
+    _reject(state, baseline, invalid, "negative city population rejected")
+    invalid = baseline.duplicate(true)
+    invalid["cities"]["edirne:0"]["population"] = int(baseline["provinces"]["edirne"]["population"])
+    _reject(state, baseline, invalid, "city population cannot exceed parent province")
+    invalid = baseline.duplicate(true)
+    invalid["cities"].erase(target)
+    _reject(state, baseline, invalid, "missing settlement rejected atomically")
+    invalid = baseline.duplicate(true)
+    invalid.erase("cities")
+    _reject(state, baseline, invalid, "missing v5 city section rejected")
+
+    var legacy: Dictionary = baseline.duplicate(true)
+    legacy["save_version"] = 4
+    legacy.erase("cities")
+    var migrated: WorldState = _new_world()
+    _check(migrated.apply_save_data(legacy), "v4 save migrates with city seed based on saved population")
+    _check(migrated.to_save_data()["save_version"] == 5, "v4 city migration upgrades to v5")
+    _check(
+        (
+            int(migrated.cities.cities[target]["population"])
+            == roundi(float(legacy["provinces"]["edirne"]["population"]) * 0.07)
+        ),
+        "v4 city population derives from the saved province, not the new campaign"
+    )
+    _check(migrated.cities.cities[target]["market"] == 0, "v4 receives scenario starting markets")
+    _check(migrated.apply_save_data(baseline), "migrated campaign can load full city checkpoint")
+    _check(migrated.to_save_data() == baseline, "no stale city records after v4-to-v5 load")
+
+    var revolt: WorldState = _new_world()
+    var original: int = int(revolt.cities.cities["edirne:0"]["population"])
+    revolt.provinces["edirne"]["unrest"] = 80.0
+    revolt.advance_days(31)
+    _check(int(revolt.cities.cities["edirne:0"]["population"]) < original, "local revolt also hurts the city")
+    _check(revolt.cities.cities["edirne:0"]["market"] == 1, "revolt does not invent a destroyed market")
+
+    var ai: WorldState = _new_world()
+    ai.countries["venice"]["treasury"] = 500.0
+    for province in ai.get_country_provinces("venice"):
+        province["infrastructure"] = 5
+    var original_market: int = 0
+    for province in ai.get_country_provinces("venice"):
+        for id in ai.cities.by_province[province["id"]]:
+            original_market += int(ai.cities.cities[id]["market"])
+    ai.advance_days(31)
+    var developed: int = 0
+    for province in ai.get_country_provinces("venice"):
+        for id in ai.cities.by_province[province["id"]]:
+            developed += int(ai.cities.cities[id]["market"])
+    _check(developed > original_market, "wealthy AI invests in city market")
 
 
 func _test_trade_and_war() -> void:
@@ -260,7 +348,7 @@ func _test_save_validation_and_migration() -> void:
     _check(state.diplomacy.declare_war(state, "mamluks"), "save: second neighbor war")
     _check(state.issue_order(state.army_at("edirne"), "bursa"), "save: army march")
     var baseline: Dictionary = state.to_save_data()
-    _check(baseline["save_version"] == 4, "schema version four")
+    _check(baseline["save_version"] == 5, "schema version five")
     _check(SaveManager.save_campaign(state, TEST_SAVE), "new complex campaign can be saved")
     var json: String = FileAccess.get_file_as_string(TEST_SAVE)
     _check(json.length() < 200000 and not json.contains('"parts"'), "save stays small and omits atlas geometry")
@@ -318,6 +406,7 @@ func _test_save_validation_and_migration() -> void:
 
     var legacy: Dictionary = baseline.duplicate(true)
     legacy["save_version"] = 3
+    legacy.erase("cities")
     legacy.erase("relations")
     legacy.erase("trade_pacts")
     legacy.erase("gift_cooldowns")
@@ -329,7 +418,7 @@ func _test_save_validation_and_migration() -> void:
             legacy["provinces"][id].erase(field)
     var migrated: WorldState = _new_world()
     _check(migrated.apply_save_data(legacy), "version 3 border-war save migrates")
-    _check(migrated.to_save_data()["save_version"] == 4, "version 3 save upgrades to version 4")
+    _check(migrated.to_save_data()["save_version"] == 5, "version 3 save upgrades to version 5")
     _check(migrated.diplomacy.is_at_war("ottomans", "mamluks"), "version 3 war survives migration")
     _check(migrated.armies[migrated.army_at("edirne")]["destination"] == "bursa", "version 3 march survives")
     _check(migrated.strategy.trade_pacts.is_empty(), "version 3 receives empty trade agreements")
@@ -339,7 +428,7 @@ func _test_save_validation_and_migration() -> void:
         not migrated.to_save_data().has("policy") and migrated.player_country()["policy"] == "balanced",
         "migration seeds balanced policy without adding bogus root fields"
     )
-    _check(migrated.apply_save_data(baseline), "saved version 4 can replace a migrated live campaign")
+    _check(migrated.apply_save_data(baseline), "saved version 5 can replace a migrated live campaign")
     _check(migrated.to_save_data() == baseline, "migration never leaves stale strategic fields")
 
     state.advance_days(5)
@@ -412,7 +501,7 @@ func _test_campaign_sweep() -> void:
             var snapshot: Dictionary = state.to_save_data()
             var resumed: WorldState = WorldState.new()
             var valid: bool = resumed.load_campaign() and resumed.apply_save_data(snapshot)
-            _check(valid, "%s: v4 state remains valid after year %d" % [country_id, year_index + 1])
+            _check(valid, "%s: v5 state remains valid after year %d" % [country_id, year_index + 1])
             if not valid:
                 break
             _check(resumed.to_save_data() == snapshot, country_id + ": yearly checkpoint round-trips")

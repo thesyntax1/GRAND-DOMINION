@@ -160,6 +160,11 @@ static func event_message(state: WorldState, report: Dictionary) -> String:
                 "%s kalesi seviye %d oldu; aylık bakım artacak."
                 % [state.provinces[report["province"]]["name"], report["level"]]
             )
+        "market":
+            return (
+                "%s pazarı seviye %d: aylık ticaret geliri yükseldi."
+                % [state.cities.cities[report["city"]]["name"], report["level"]]
+            )
         "relief":
             return (
                 "%s eyaletinde halka yardım edildi; huzursuzluk azaldı." % [state.provinces[report["province"]]["name"]]

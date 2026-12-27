@@ -86,10 +86,10 @@ func _test_attack_and_save() -> void:
     _check(state.diplomacy.declare_war(state, "byzantium"), "war declaration precedes a battle")
     var travel: int = int(state.order_preview(id, "constantinople")["days"])
     _check(state.issue_order(id, "constantinople"), "player orders a neighboring attack")
-    _check(SaveManager.save_campaign(state, TEST_SAVE), "version 4 save during a march")
+    _check(SaveManager.save_campaign(state, TEST_SAVE), "version 5 save during a march")
     var saved: String = FileAccess.get_file_as_string(TEST_SAVE)
     _check(
-        saved.contains('"save_version": 4') and not saved.contains('"parts"') and not saved.contains('"land_routes"'),
+        saved.contains('"save_version": 5') and not saved.contains('"parts"') and not saved.contains('"land_routes"'),
         "save includes armies but not static geometry or route graph"
     )
     var resumed: WorldState = SaveManager.load_campaign(TEST_SAVE)
@@ -157,7 +157,7 @@ func _test_attack_and_save() -> void:
     legacy.erase("next_army_id")
     _check(restored.apply_save_data(legacy), "version 1 campaign migrates instead of being discarded")
     _check(
-        restored.armies.size() == 23 and restored.to_save_data()["save_version"] == 4,
+        restored.armies.size() == 23 and restored.to_save_data()["save_version"] == 5,
         "legacy migration seeds troops and upgrades"
     )
 
@@ -292,13 +292,15 @@ func _test_screen() -> void:
     screen.configure(state)
     root.add_child(screen)
     await process_frame
+    screen._context_dock.select("army")
+    await process_frame
     for child in screen.get_children():
-        if child is PanelContainer:
+        if child is PanelContainer and child.visible:
             var minimum: Vector2 = child.get_combined_minimum_size()
             _check(
                 child.size.x + 0.5 >= minimum.x and child.size.y + 0.5 >= minimum.y, "military UI card fits 1280x720"
             )
-    _check(screen._army_summary.size.x > 300.0, "army status has visible width in the command card")
+    _check(screen._army_summary.size.x > 280.0, "army status has visible width in the command drawer")
     _check(screen._status_label.size.x > 600.0, "battle reports have room between sidebars")
     var id: String = state.army_at("edirne")
     _check(

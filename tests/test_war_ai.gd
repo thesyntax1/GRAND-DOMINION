@@ -291,7 +291,7 @@ func _test_save_validation_and_migration() -> void:
     legacy["armies"][army_id]["days_left"] = 5
     var migrated: WorldState = _new_world("ottomans")
     _check(migrated.apply_save_data(legacy), "version 2 military campaign migrates")
-    _check(migrated.to_save_data()["save_version"] == 4, "migrated save upgrades to version 4")
+    _check(migrated.to_save_data()["save_version"] == 5, "migrated save upgrades to version 5")
     _check(migrated.diplomacy.is_at_war("ottomans", "byzantium"), "v2 hostile march gains a war instead of being lost")
     migrated.advance_days(5)
     _check(migrated.provinces["constantinople"]["owner"] == "ottomans", "migrated attack still resolves")
@@ -304,9 +304,11 @@ func _test_diplomacy_screen() -> void:
     screen.configure(state)
     root.add_child(screen)
     await process_frame
+    screen._context_dock.select("diplomacy")
+    await process_frame
     var cards: Array[PanelContainer] = []
     for child in screen.get_children():
-        if child is PanelContainer:
+        if child is PanelContainer and child.visible:
             cards.append(child)
             var minimum: Vector2 = child.get_combined_minimum_size()
             _check(child.size.x + 0.5 >= minimum.x and child.size.y + 0.5 >= minimum.y, "war card fits 1280x720")
@@ -316,9 +318,10 @@ func _test_diplomacy_screen() -> void:
                 not Rect2(cards[i].position, cards[i].size).intersects(Rect2(cards[j].position, cards[j].size)),
                 "no UI cards overlap at 1280x720"
             )
-    _check(screen._war_summary.size.x > 200.0, "diplomacy summary is visible")
+    _check(screen._war_summary.size.x > 280.0, "diplomacy summary is visible")
     _check(screen._declare_button.disabled and screen._peace_button.disabled, "diplomacy actions require a target")
     screen._map.select_province("lothian")
+    screen._context_dock.select("diplomacy")
     _check(
         screen.diplomatic_country_id == "scotland" and not screen._declare_button.disabled,
         "enemy selection enables declaration"
@@ -336,7 +339,7 @@ func _test_diplomacy_screen() -> void:
     _check(screen._peace_hint.text.contains("5 istikrar"), "surrender explains stability cost without tooltip")
     _check(screen._war_summary.text.contains("14 gün"), "war duration reflects actual elapsed days")
     await process_frame
-    var diplomacy_card: PanelContainer = screen._peace_hint.get_parent().get_parent() as PanelContainer
+    var diplomacy_card: PanelContainer = screen._diplomacy_card
     var minimum: Vector2 = diplomacy_card.get_combined_minimum_size()
     _check(
         diplomacy_card.size.x + 0.5 >= minimum.x and diplomacy_card.size.y + 0.5 >= minimum.y,

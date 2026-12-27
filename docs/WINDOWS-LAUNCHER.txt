@@ -16,7 +16,9 @@ Yonetici hakki veya Godot kurulumu gerekmez. Kayitlar genellikle
 %APPDATA%\Godot\app_userdata\GRAND DOMINION\saves\campaign_1.json
 yolunda tutulur. Godot ve arayuz fontu lisanslari Licenses klasorundedir.
 
-1444 seferi: vergi, arastirma, ticaret, diplomasi, kale, halk huzuru ve
-savas. Oyun icinde DIVAN dugmesini ve eyalet panelini kullan.
+1444 bolgesel seferi: 23 devlet, 50 sematik eyalet ve 100 adlandirilmis
+sehir noktasi. Sagda EYALET / SEHIRLER / ORDU / DIPLOMASI sekmeleri,
+ustte DEVLET butcesi ve DIVAN bulunur. Sehir pazarina yatirim gercek
+aylik ticaret gelirini artirir. Sehirler ayri fethedilebilir eyalet degildir.
 Grafik FPS/RAM hedef cihazda olculmedi; kullanilan resmi Godot editor EXE'si
 ozel export sablonundan daha buyuktur.

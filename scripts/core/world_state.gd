@@ -11,7 +11,7 @@ signal war_event(report: Dictionary)
 signal strategy_event(report: Dictionary)
 
 const SCENARIO_PATH := "res://data/scenarios/1444.json"
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const RECRUIT_SIZE := 1000
 const RECRUIT_COST := 20
 const ARMY_UPKEEP_PER_THOUSAND := 0.8
@@ -28,6 +28,7 @@ var routes: Dictionary = {}  # province_id -> {neighbor_id: "land" | "strait"}
 var armies: Dictionary = {}  # aN -> {owner, province, soldiers, destination, days_left}
 var diplomacy: WarDirector = WarDirector.new()
 var strategy: StrategyDirector = StrategyDirector.new()
+var cities: CityDirector = CityDirector.new()
 var next_army_id: int = 1
 var country_order: Array[String] = []
 var province_order: Array[String] = []
@@ -80,6 +81,9 @@ func load_campaign() -> bool:
         if not provinces.has(str(geometry.get("id", ""))):
             return false
     if not _load_routes(source):
+        return false
+    var city_source: Dictionary = _read_json(str(source.get("cities", "")))
+    if city_source.is_empty() or not cities.load_catalog(self, city_source):
         return false
 
     var start: Dictionary = source.get("start_date", {})
@@ -194,10 +198,7 @@ func monthly_balance(country_id: String) -> Dictionary:
     var taxable_production: float = 0.0
     var fort_upkeep: float = 0.0
     for province in owned:
-        var unrest_factor: float = 1.0 - float(province["unrest"]) * 0.005
-        taxable_production += (
-            float(province["production"]) * (1.0 + float(province["infrastructure"]) * 0.18) * unrest_factor
-        )
+        taxable_production += strategy.taxable_production(self, str(province["id"]))
         fort_upkeep += float(province["fort"]) * 0.5
     var stability_factor: float = maxf(0.4, float(country["stability"]) / 100.0)
     var exhaustion_factor: float = 1.0 - float(country["exhaustion"]) * 0.003
@@ -302,7 +303,9 @@ func _recruit_for_country(country_id: String, province_id: String, notify: bool 
     var province: Dictionary = provinces[province_id]
     var stationed: String = army_at(province_id)
     countries[country_id]["treasury"] = snappedf(float(countries[country_id]["treasury"]) - RECRUIT_COST, 0.1)
-    province["population"] = int(province["population"]) - RECRUIT_SIZE
+    var before: int = int(province["population"])
+    province["population"] = before - RECRUIT_SIZE
+    cities.rescale_population(province_id, before, int(province["population"]))
     if stationed == "":
         _create_army(country_id, province_id, RECRUIT_SIZE)
     else:
@@ -674,6 +677,7 @@ func to_save_data() -> Dictionary:
         "date": {"year": year, "month": month, "day": day, "elapsed_days": elapsed_days},
         "countries": country_changes,
         "provinces": province_changes,
+        "cities": cities.save_data(),
         "armies": army_changes,
         "next_army_id": next_army_id,
         "wars": diplomacy.save_wars(),
@@ -753,6 +757,7 @@ func apply_save_data(data: Dictionary) -> bool:
                 elapsed
             )
         )
+        or (version >= 5 and not cities.validate_save(data.get("cities", null), saved_provinces))
     ):
         return false
     var new_next_id: int = int(data["next_army_id"]) if version >= 2 else 1
@@ -779,6 +784,12 @@ func apply_save_data(data: Dictionary) -> bool:
             for field in ["unrest", "revolt_until", "fort"]:
                 provinces[id][field] = saved_provinces[id][field]
         strategy.restore(data)
+    # Older saves have no city entries: populate settlements from the *saved*
+    # province population. A v5 save replaces the entire validated city state.
+    if version >= 5:
+        cities.restore(data["cities"])
+    else:
+        cities.seed_populations(self)
     player_country_id = saved_player
     year = new_year
     month = new_month
@@ -867,7 +878,9 @@ func _apply_monthly_change() -> void:
         var exhaustion_factor: float = 1.0 - float(country["exhaustion"]) * 0.004
         var civic_factor: float = 1.0 + float(strategy.tech(country, "civic")) * 0.08
         var growth: float = 0.000006 * float(country["stability"]) * unrest_factor * exhaustion_factor * civic_factor
-        province["population"] = mini(1000000000, roundi(float(province["population"]) * (1.0 + growth)))
+        var before: int = int(province["population"])
+        province["population"] = mini(1000000000, roundi(float(before) * (1.0 + growth)))
+        cities.rescale_population(province_id, before, int(province["population"]))
     for id in armies.keys():
         var army_id: String = str(id)
         var factor: float = army_supply(army_id)

@@ -2,25 +2,26 @@
 
 **Shape History. Rule the World.**
 
-Godot 4.8 / GDScript ile geliştirilen, veri odaklı 2D strateji oyunu. Bu depoda **1444 Batı Avrasya seferi** oynanabilir; [tasarım ve gerçek sınırlar](docs/GDD.md) ayrıca belgelenir. 23 devlet ve 50 eyaletlik sınırlar, güzergâhlar ve değerler **şematiktir**; tarihsel doğruluk iddiası taşımaz.
+Godot 4.8 / GDScript ile geliştirilen, veri odaklı 2D strateji oyunu. Bu depoda **1444 Batı Avrasya seferi** oynanabilir; [tasarım ve gerçek sınırlar](docs/GDD.md) ayrıca belgelenir. 23 devlet, 50 eyalet ve eyalet içindeki 100 adlandırılmış yerleşim vardır. Sınırlar, nüfus payları ve değerler **şematiktir**; tarihsel doğruluk veya binlerce eyalet iddiası taşımaz.
 
 ## Oynanabilir sistemler
 
 - **Devlet ve zaman:** 23 devletten biriyle başla; siyasi haritayı sürükle/kaydır, eyaletleri incele, zamanı duraklat veya 1x/2x/3x/5x çalıştır. Günlük hareket; aylık ekonomi, demografi ve iç politika; haftalık savaş AI'ı vardır.
-- **Bütçe ve ticaret:** Vergi, komşu barışçıl devletlerle ticaret, istikrar, huzursuzluk, altyapı, savaş yorgunluğu ve askerî bakım **aynı aylık bütçeyi** etkiler. Sol panelde vergi/ticaret/giderler ayrı görünür. Altyapı üretimi ve ticareti artırır; kaleler savunmayı artırır ama sürekli bakım ister. Hazinenin eksiye düşmesi ikmali zayıflatır.
+- **Harita ve şehirler:** Harita açık kalır; ülke bütçesi yalnız `DEVLET` ile açılır, sağdaki `EYALET / ŞEHİRLER / ORDU / DİPLOMASİ` sekmeleri seçime göre kullanılır. Yakın planda eyalet adları ve tıklanabilir şehir noktaları görünür. Her eyalette iki adlandırılmış yerleşimin nüfusu **eyalet toplamının içindedir**; aylık büyüme, asker toplama ve ayaklanmayla birlikte değişir. Şehir pazarına gerçek hazine harcayıp aylık ticareti artırabilirsin; zengin AI da pazar geliştirebilir. Şehirler ayrı fethedilebilir poligonlar **değildir**.
+- **Bütçe ve ticaret:** Vergi, komşu barışçıl devletlerle ticaret, kent pazarları, istikrar, huzursuzluk, altyapı, savaş yorgunluğu ve askerî bakım **aynı aylık bütçeyi** etkiler. `DEVLET` panelinde vergi/ticaret/giderler; eyalet panelinde o eyaletin yaklaşık yerel vergi/ticareti ayrı görünür. Altyapı üretimi ve ticareti artırır; kaleler savunmayı artırır ama sürekli bakım ister. Hazinenin eksiye düşmesi ikmali zayıflatır.
 - **Araştırma ve siyaset:** Ülke nüfusu aylık bilgi üretir. `DİVAN` (`F`) penceresinde üç seviyeye kadar **askerî** (savaş ve ikmal), **ticaret** (gelir), **idare** (huzur ve nüfus) araştırması yap. **Dengeli, ticaret odaklı veya halk desteği** politikaları arasında maliyet/90 gün beklemeyle geç; gelir–istikrar–huzur ödünleşmelerini gör.
 - **Halk ve eyalet:** Vergi, istikrar, yorgunluk, ordu varlığı, idare araştırması ve politika eyalet huzursuzluğunu değiştirir. Yüksek huzursuzluk vergi ve büyümeyi baskılar; 75'e ulaşınca **yerel ayaklanma** nüfusu, altyapıyı ve istikrarı düşürür (bağımsız isyancı ordusu **yoktur**). Kendi eyaletinde maliyetle yardım gönder veya kale kur. `HUZUR HARİTASI` (`M`) risk seviyesini renklerle gösterir.
 - **Diplomasi ve savaş:** Yabancı eyaleti seç: komşuya savaş aç, 15 duka harcayıp elçiyle ilişkiyi +20 yükselt (90 gün bekleme), en az +15 ilişkide komşuyla 20 dukalık **360 günlük çift taraflı ticaret anlaşması** yap. Savaş anlaşmayı keser, ilişkiyi −45 düşürür; anlaşmayı bozmak saldırgana −5 istikrar da getirir. Savaşta yabancı eyalete yürüyüş/saldırı emri ver; yollarda 72 kara bağlantısı ve yalnızca üç boğaz geçidi vardır. Güç hesabında ikmal, arazi, kale, araştırma ve savaş yorgunluğu kullanılır. Fetih toprak/vergi değiştirir. Rakip savaş AI'ı haftada bir cephe hamlesi yapar, ayda asker toplayabilir. 14 gün sonra mevcut fetihleri koruyarak barış yap; gerideysen en çok 20 duka/5 istikrar bedel, ardından 90 gün ateşkes vardır.
-- **Barış zamanı AI'ı:** Oyuncu dışındaki devletler aylık araştırma, vergi, yardım, politika, altyapı/sınır kalesi kararları alır. Komşu AI devletler ilişkilerini geliştirip karşılıklı ücret ödeyerek ticaret kurabilir. AI **kendiliğinden savaş ilan etmez** ve oyuncuyla kendiliğinden elçi/ticaret görüşmesi başlatmaz.
-- **Kayıt:** `KAYDET` / `Kaydı Sürdür` tarih, ordular, savaşlar, eyalet huzuru/kaleleri, araştırma, politika, ilişkiler ve anlaşmaları saklar. Önceki sağlam kayıt yedek tutulur. v1/v2/v3 kayıtları v4'e yükseltilerek açılır; bozuk kayıt kısmen uygulanmaz.
+- **Barış zamanı AI'ı:** Oyuncu dışındaki devletler aylık araştırma, vergi, yardım, politika, altyapı; uygun hazine ve koşullarda kent pazarı/sınır kalesi kararları alır. Komşu AI devletler ilişkilerini geliştirip karşılıklı ücret ödeyerek ticaret kurabilir. AI **kendiliğinden savaş ilan etmez** ve oyuncuyla kendiliğinden elçi/ticaret görüşmesi başlatmaz.
+- **Kayıt:** `KAYDET` / `Kaydı Sürdür` tarih, ordular, savaşlar, eyalet huzuru/kaleleri, şehir nüfusu/pazarları, araştırma, politika, ilişkiler ve anlaşmaları saklar. Önceki sağlam kayıt yedek tutulur. v1–v4 kayıtları v5'e yükseltilerek açılır; bozuk kayıt kısmen uygulanmaz.
 
 **Dürüst sınır:** Bu bir bölgesel **strateji dilimi**, tüm dönemlerin/tüm dünyanın bitmiş oyunu değildir. Kuşatma ve abluka, donanma/açık deniz, birlik türleri, ittifak/vasallık, pazarlıklı barış ve toprak iadesi, kaynak/iş gücü piyasası, tarihsel doğruluk ve kapsamlı olay ağacı henüz yok. Barış teklifi 14 gün sonra otomatik kabul edilir. Yerel ayaklanma şimdilik bağımsız devlet/ordu kurmaz. Boğazlar gemi simülasyonu değildir. 30 FPS ve 1 GB altı RAM bir **hedef**; gerçek düşük donanımlı Windows PC'de henüz ölçülmedi.
 
 ## Nasıl oynanır?
 
-1. Oyunu başlatıp bir devlet seç. Fare ile haritayı sürükle/tekerle yakınlaş; oklar/WASD ile kaydır. `Boşluk` duraklatır; `1`, `2`, `3`, `5` hızları değiştirir.
-2. Sol panelden vergiyi ayarla; sağdan kendi eyaletinde altyapı, kale ve yardım kararları al. `DİVAN` veya `F` ile araştırma/politika penceresini aç; `M` ile huzursuzluk haritasına geç.
-3. Yabancı eyalete tıkla: `ELÇİ GÖNDER` → koşullar sağlanınca `TİCARET ANLAŞMASI` veya sınır komşunsa `SAVAŞ İLAN ET`. Savaş için kendi ordunun bulunduğu eyalete, sonra komşu hedefe tıklayıp `SALDIR` düğmesini kullan. Süre ve hesaplanan güç için ipuçlarına bak; zamanı ilerlet. Barış için rakibin eyaletini seç veya son diplomatik hedefi kullan.
+1. Oyunu başlatıp bir devlet seç. Fare ile haritayı sürükle/tekerle yakınlaş; oklar/WASD ile kaydır. Bir eyalete tıkla, yakından şehir noktasına tıklarsan `ŞEHİRLER` sekmesi açılır. `Boşluk` duraklatır; `1`, `2`, `3`, `5` hızları değiştirir.
+2. Üstten `DEVLET` bütçesini açıp vergiyi ayarla. Sağdaki `EYALET` sekmesinde altyapı/kale/yardım, `ŞEHİRLER` sekmesinde kent nüfusu/pazarı, `ORDU` sekmesinde komşu hedefler vardır. `DİVAN` veya `F` ile araştırma/politikayı aç; `M` huzursuzluk haritasına geçer.
+3. Yabancı eyaleti ve sağdan `DİPLOMASİ` sekmesini seç: elçi gönder → koşullar sağlanınca ticaret anlaşması veya komşuya savaş ilanı. `ORDU` sekmesinde kaynak orduyu seç; komşu hedefe haritadan veya listeden tıkla ve `YÜRÜ / SALDIR` düğmesini kullan. Süre ve hesaplanan güç için ipuçlarına bak; zamanı ilerlet. Barış için rakibin eyaletini seç veya son diplomatik hedefi kullan.
 4. `KAYDET` ile ilerlemeyi koru; menüye dönüşte kayıt da denenir.
 
 ## Windows'ta kur ve oyna
@@ -40,7 +41,7 @@ Godot 4.8 / GDScript ile geliştirilen, veri odaklı 2D strateji oyunu. Bu depod
 
 Kurulum betiği resmî Godot **4.8 stable** paketini sabit SHA-256 ile doğrular. Bu ağda indirme engellenirse resmî kaynak kodundan GL Compatibility editör derler (C++ derleyici, Python 3 + `venv`, `curl`, `tar`, `pip` gerekir ve uzun sürebilir). Bu kaynak derlemesi Wayland, Vulkan ve SDL içermez; oyun GDScript/Compatibility ile çalışır. C#/.NET kullanılmaz. Godot ikilisi, `.godot/` önbelleği, `build/` ve `dist/` paketleri Git'e eklenmez. Kurulu 4.8 için `GODOT_BIN=/godot/yolu ./scripts/check-godot.sh` kullanılabilir.
 
-`check-godot.sh` içe aktarır, ana sahneyi başsız açar ve şu beş testi çalıştırır: `test_campaign.gd`, `test_military.gd`, `test_war_ai.gd`, `test_strategy.gd`, `test_strategy_ui.gd`. Uzun sefer testi yıllarca gün ilerletir, gerçek JSON kaydından devam eder; ayrıca **23 devletin tamamında ikişer yıllık** savaş/ticaret/AI/kayıt tutarlılığını tarar. UI testleri **23 devletin tamamında 1280×720** kartlarını, düğmelerini ve eylemlerini sınar. Bunlar grafik masaüstü/perf ölçümünün yerine geçmez.
+`check-godot.sh` içe aktarır, ana sahneyi başsız açar ve şu beş testi çalıştırır: `test_campaign.gd`, `test_military.gd`, `test_war_ai.gd`, `test_strategy.gd`, `test_strategy_ui.gd`. Uzun sefer testi yıllarca gün ilerletir, gerçek JSON kaydından devam eder; ayrıca **23 devletin tamamında ikişer yıllık** savaş/ticaret/AI/kayıt tutarlılığını tarar. Şehir testleri pazarın gerçek bütçeye, nüfusun asker/ayaklanmaya bağlılığını ve v4→v5 kayıt geçişini sınar. UI testleri **23 devletin tamamında 1280×720** sekmeleri, 100 ayrı şehir noktasını, düğmeleri ve eylemleri sınar. Bunlar grafik masaüstü/perf ölçümünün yerine geçmez.
 
 ## Kaynaklar ve yapı
 
@@ -51,7 +52,7 @@ scripts/core/           veri odaklı dünya, askerî/diplomatik ve stratejik sim
 scripts/map/            tek CanvasItem üzerinde atlas ve siyasi/huzur haritası
 scripts/ui/             ekranlar, strateji divanı ve ortak tema
 scripts/saving/         sürümlü kayıt, yedek ve doğrulama
-data/scenarios/          1444 devlet/eyalet/yol verisi (JSON)
+data/scenarios/          1444 devlet/eyalet/yol ve 100 şehir verisi (JSON)
 data/maps/              vektör atlası (JSON)
 assets/fonts/            OFL lisanslı arayüz fontları
 tools/                   atlas oluşturucu ve Natural Earth kaynak verisi

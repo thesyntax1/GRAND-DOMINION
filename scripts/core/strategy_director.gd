@@ -50,6 +50,35 @@ func is_neighbor(world: WorldState, a: String, b: String) -> bool:
     return false
 
 
+func taxable_production(world: WorldState, province_id: String) -> float:
+    var province: Dictionary = world.provinces[province_id]
+    return (
+        float(province["production"])
+        * (1.0 + float(province["infrastructure"]) * 0.18)
+        * (1.0 - float(province["unrest"]) * 0.005)
+    )
+
+
+func province_income_estimate(world: WorldState, province_id: String) -> Dictionary:
+    # The local share of the real budget calculation. Cross-border pacts are
+    # country-wide and deliberately not attributed to an invented city route.
+    if not world.provinces.has(province_id):
+        return {"tax": 0.0, "trade": 0.0}
+    var country: Dictionary = world.countries[world.provinces[province_id]["owner"]]
+    var tax: float = taxable_production(world, province_id) * float(country["tax_rate"]) / 100.0
+    tax *= maxf(0.4, float(country["stability"]) / 100.0) * (1.0 - float(country["exhaustion"]) * 0.003)
+    var trade: float = _local_trade_base(world, province_id) * trade_modifier(country)
+    return {"tax": snappedf(tax, 0.1), "trade": snappedf(trade, 0.1)}
+
+
+func _local_trade_base(world: WorldState, province_id: String) -> float:
+    var province: Dictionary = world.provinces[province_id]
+    return (
+        float(province["production"]) * (0.065 + float(province["infrastructure"]) * 0.016)
+        + world.cities.province_trade_base(province_id, province)
+    )
+
+
 func trade_income(world: WorldState, country_id: String) -> float:
     var owned: Array[Dictionary] = world.get_country_provinces(country_id)
     if owned.is_empty():
@@ -59,7 +88,7 @@ func trade_income(world: WorldState, country_id: String) -> float:
     var neighbors: Dictionary = {}
     for province in owned:
         var id: String = str(province["id"])
-        base += float(province["production"]) * (0.065 + float(province["infrastructure"]) * 0.008)
+        base += _local_trade_base(world, id)
         for neighbor in world.neighbors_of(id):
             var other: String = str(world.provinces[neighbor]["owner"])
             if other != country_id and not world.diplomacy.is_at_war(country_id, other):
@@ -73,11 +102,14 @@ func trade_income(world: WorldState, country_id: String) -> float:
                 else 0.7
             )
         )
+    return snappedf(maxf(0.0, base * trade_modifier(country)), 0.1)
+
+
+func trade_modifier(country: Dictionary) -> float:
     var policy_factor: float = (
         1.25 if country["policy"] == "mercantile" else (0.8 if country["policy"] == "relief" else 1.0)
     )
-    var exhaustion_factor: float = 1.0 - float(country["exhaustion"]) * 0.004
-    return snappedf(maxf(0.0, base * policy_factor * exhaustion_factor * (1.0 + 0.12 * tech(country, "commerce"))), 0.1)
+    return policy_factor * (1.0 - float(country["exhaustion"]) * 0.004) * (1.0 + 0.12 * tech(country, "commerce"))
 
 
 func tech(country: Dictionary, track: String) -> int:
@@ -333,9 +365,9 @@ func _update_province(world: WorldState, province_id: String) -> String:
         return ""
     province["revolt_until"] = world.elapsed_days + 90
     province["unrest"] = 45.0
-    province["population"] = maxi(
-        0, int(province["population"]) - maxi(500, roundi(float(province["population"]) * 0.01))
-    )
+    var before: int = int(province["population"])
+    province["population"] = maxi(0, before - maxi(500, roundi(float(before) * 0.01)))
+    world.cities.rescale_population(province_id, before, int(province["population"]))
     province["infrastructure"] = maxi(0, int(province["infrastructure"]) - 1)
     country["stability"] = snappedf(maxf(0.0, float(country["stability"]) - 3.0), 0.01)
     world.strategy_event.emit({"type": "revolt", "province": province_id, "owner": owner})
@@ -452,6 +484,8 @@ func _ai_investment(world: WorldState, country_id: String, fighting: bool) -> vo
                 best = id
                 best_value = priority
     if best == "":
+        if not fighting:
+            _ai_market(world, country_id)
         return
     if fighting:
         country["treasury"] = snappedf(float(country["treasury"]) - fort_cost(world.provinces[best]), 0.1)
@@ -459,6 +493,25 @@ func _ai_investment(world: WorldState, country_id: String, fighting: bool) -> vo
     else:
         country["treasury"] = snappedf(float(country["treasury"]) - world.investment_cost(best), 0.1)
         world.provinces[best]["infrastructure"] = int(world.provinces[best]["infrastructure"]) + 1
+
+
+func _ai_market(world: WorldState, country_id: String) -> void:
+    var country: Dictionary = world.countries[country_id]
+    var best: String = ""
+    var best_return: float = 0.0
+    for province in world.get_country_provinces(country_id):
+        for id in world.cities.by_province[province["id"]]:
+            var city: Dictionary = world.cities.cities[id]
+            var cost: int = world.cities.market_cost(id)
+            if cost < 0 or int(city["market"]) >= 2 or float(country["treasury"]) < cost + 100:
+                continue
+            var potential: float = world.cities.market_gain_base(id, province) / float(cost)
+            if potential > best_return:
+                best = str(id)
+                best_return = potential
+    if best != "":
+        country["treasury"] = snappedf(float(country["treasury"]) - world.cities.market_cost(best), 0.1)
+        world.cities.cities[best]["market"] = int(world.cities.cities[best]["market"]) + 1
 
 
 func _at_war(world: WorldState, country_id: String) -> bool:

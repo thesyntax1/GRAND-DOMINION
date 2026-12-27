@@ -101,9 +101,9 @@ func _build_left_panel() -> void:
     column.add_child(filler)
     column.add_child(UIStyle.divider())
     column.add_child(UIStyle.spacer(5))
-    column.add_child(UIStyle.label("23 DEVLET    /    50 EYALET    /    1444", 12, UIStyle.GOLD))
+    column.add_child(UIStyle.label("23 DEVLET   /   50 EYALET   /   100 YERLEŞİM", 12, UIStyle.GOLD))
     var scope: Label = UIStyle.label(
-        "İlk oynanabilir harita bölgeseldir. Sınırlar, nüfus ve ekonomi değerleri şematik prototip verileridir.",
+        "Bu bölgesel dilimde eyalet sınırları ve kent nüfusları şematiktir; 1444 tarihsel sayımı değildir.",
         11,
         UIStyle.MUTED
     )

@@ -137,7 +137,7 @@ func _run() -> void:
 
 func _check_panels_fit(screen: Control, context: String) -> void:
     for child in screen.get_children():
-        if child is PanelContainer:
+        if child is PanelContainer and child.visible:
             var minimum: Vector2 = child.get_combined_minimum_size()
             _check(child.size.x + 0.5 >= minimum.x and child.size.y + 0.5 >= minimum.y, context + " fits at 1280x720")
 
