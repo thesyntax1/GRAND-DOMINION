@@ -992,5 +992,8 @@ func _clear_status() -> void:
 
 
 func _focus_start() -> void:
+    if str(world.scenario.get("id", "")) == ScenarioCatalog.MARMARA_ID:
+        _map.frame_source_theatre()
+        return
     _map.zoom = maxf(_map.zoom, 1.25)
     _map.focus_on_province(selected_province_id)

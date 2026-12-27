@@ -327,6 +327,11 @@ func _test_screen_and_map() -> void:
     await process_frame
     await process_frame
     var map: MapCanvas = screen._map
+    _check_source_frame(screen, "1280x720")
+    _check(
+        map._on_physical_land(Vector2(200, 100)) and not map._on_physical_land(Vector2(100, 400)),
+        "unassigned source land is labelled without mistaking open water for blank land"
+    )
     _check(
         map._shapes.size() == 11 and map._sea_zones.size() == 5 and not map._shape_buckets.is_empty(),
         "one CanvasItem prepares sea, LOD and spatial selection"
@@ -386,6 +391,8 @@ func _test_screen_and_map() -> void:
     wide.configure(resumed)
     root.add_child(wide)
     await process_frame
+    await process_frame
+    _check_source_frame(wide, "1366x768")
     _check(
         wide._map.size.x >= 1300 and wide._status_label != null,
         "1366x768 source campaign creates the responsive game screen"
@@ -404,6 +411,25 @@ func _test_screen_and_map() -> void:
     )
     wide.queue_free()
     await process_frame
+
+
+func _check_source_frame(screen: GameScreen, resolution: String) -> void:
+    var map: MapCanvas = screen._map
+    var ottoman_capital: Vector2 = map.world_to_screen(map._shapes_by_id["edirne_ot"]["anchor"])
+    var byzantine_capital: Vector2 = map.world_to_screen(map._shapes_by_id["istanbul_byz"]["anchor"])
+    var byzantine_east: float = float(screen.world.atlas_by_id["istanbul_byz"]["bbox"][1][0])
+    var inspector_left: float = screen._province_card.get_global_rect().position.x
+    _check(
+        (
+            ottoman_capital.x > 30
+            and byzantine_capital.x > ottoman_capital.x
+            and map.world_to_screen(Vector2(byzantine_east, 0)).x < inspector_left - 10
+            and ottoman_capital.y > 80
+            and byzantine_capital.y > 80
+            and byzantine_capital.y < map.size.y - 70
+        ),
+        resolution + " opening frames Edirne and Byzantine coverage outside the inspector/bars"
+    )
 
 
 func _test_main_flow() -> void:

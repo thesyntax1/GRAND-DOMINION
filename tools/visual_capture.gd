@@ -64,6 +64,7 @@ func _capture() -> void:
         menu.configure(state)
         root.add_child(menu)
         if view == "historical-menu":
+            menu._country_option.select(1)
             menu._on_country_selected(1)
     else:
         var screen: GameScreen = GAME.instantiate() as GameScreen

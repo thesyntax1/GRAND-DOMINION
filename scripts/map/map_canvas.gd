@@ -220,6 +220,18 @@ func focus_on_province(province_id: String) -> void:
     queue_redraw()
 
 
+func frame_source_theatre() -> void:
+    # Unlike the ordinary capital focus, this small atlas needs both Edirne
+    # and the Byzantine source cell in the visible area LEFT of the inspector.
+    # Fit the entire regional atlas, then shift it west by a modest amount;
+    # keep province focus and regular pan/zoom available after opening.
+    if state == null or preview_mode or str(state.scenario.get("id", "")) != ScenarioCatalog.MARMARA_ID:
+        return
+    zoom = clampf(minf(size.x / _world_size.x, size.y / _world_size.y) * 0.93, MIN_ZOOM, MAX_ZOOM)
+    pan = Vector2(-70, 0)
+    queue_redraw()
+
+
 func zoom_at_cursor(factor: float, at: Vector2) -> void:
     var world_point: Vector2 = screen_to_world(at)
     zoom = clampf(zoom * factor, MIN_ZOOM, MAX_ZOOM)
@@ -253,6 +265,16 @@ func province_at(screen_point: Vector2) -> String:
             if rects[part_index].has_point(point) and Geometry2D.is_point_in_polygon(point, parts[part_index]):
                 return shape_data["id"]
     return ""
+
+
+func _on_physical_land(point: Vector2) -> bool:
+    for i in _bucket_candidates(_lake_buckets, point):
+        if _lake_rects[i].has_point(point) and Geometry2D.is_point_in_polygon(point, _lakes[i]):
+            return false
+    for i in range(_land.size()):
+        if _land_rects[i].has_point(point) and Geometry2D.is_point_in_polygon(point, _land[i]):
+            return true
+    return false
 
 
 func _input(event: InputEvent) -> void:
@@ -304,7 +326,15 @@ func _gui_input(event: InputEvent) -> void:
             tooltip_text = (
                 "%s · %s kentli" % [state.cities.cities[city]["name"], state.cities.cities[city]["population"]]
                 if city != ""
-                else ""
+                else (
+                    "Kaynak kapsamı dışında veya siyasi kaynakta boş: 1444 sahipliği atanmadı."
+                    if (
+                        id == ""
+                        and int(state.atlas.get("schema_version", 1)) == 2
+                        and _on_physical_land(screen_to_world(event.position))
+                    )
+                    else ""
+                )
             )
             if city != hovered_city_id:
                 hovered_city_id = city
@@ -599,6 +629,19 @@ func _draw_map_labels() -> void:
                 180,
                 13 if entry["kind"] != "sea" else 15,
                 Color(0.73, 0.83, 0.82, 0.48)
+            )
+
+    if int(state.atlas.get("schema_version", 1)) == 2 and not preview_mode:
+        var outside: Vector2 = world_to_screen(Vector2(200, 100))
+        if _on_screen(outside):
+            draw_string(
+                TITLE_FONT,
+                outside + Vector2(-80, 0),
+                "KAPSAM DIŞI",
+                HORIZONTAL_ALIGNMENT_CENTER,
+                160,
+                15,
+                Color(0.81, 0.86, 0.80, 0.56)
             )
 
     var highlighted_country: String = focus_country_id if preview_mode else state.player_country_id
