@@ -17,3 +17,47 @@ jobs:
         run: ./scripts/install-godot.sh
       - name: Import, boot, and test campaign, war, economy, strategy, AI, saves and UI
         run: ./scripts/check-godot.sh
+
+  visual-capture:
+    # Temporary visual-review job; only this session's branch may publish a snapshot.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/arena/00044dd6-grand-dominion'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Install graphical test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb libgl1-mesa-dri libgl1
+          ./scripts/install-godot.sh
+          .local/bin/godot --headless --path . --import
+      - name: Capture game, city and menu at native resolution
+        run: |
+          set -euo pipefail
+          for setting in '1280x720 game' '1366x768 city' '1366x768 menu'; do
+            read -r resolution view <<< "$setting"
+            timeout 90s xvfb-run -a -s "-screen 0 1366x768x24" \
+              .local/bin/godot --path . --rendering-driver opengl3 \
+              --resolution "$resolution" --windowed \
+              --script res://tools/visual_capture.gd -- "$view"
+          done
+          ls -lh build/visual/*.png
+      - name: Publish actual rendered screenshots for review
+        run: |
+          mkdir -p docs/screenshots
+          cp build/visual/game_1280x720.png docs/screenshots/1444-game-1280.png
+          cp build/visual/city_1366x768.png docs/screenshots/1444-city-1366.png
+          cp build/visual/menu_1366x768.png docs/screenshots/1444-menu-1366.png
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/screenshots
+          if git diff --cached --quiet; then
+            echo 'The rendered screenshots are unchanged.'
+          else
+            git commit -m 'Capture rendered 1444 interface for visual review [skip ci]'
+            git push origin "$GITHUB_REF_NAME"
+          fi
