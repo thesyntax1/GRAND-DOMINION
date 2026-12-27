@@ -46,12 +46,14 @@ jobs:
               --script res://tools/visual_capture.gd -- "$view"
           done
           ls -lh build/visual/*.png
+          echo "::notice title=Captured Godot frames::$(ls build/visual/*.png | tr '\n' ';')"
       - name: Publish actual rendered screenshots for review
         run: |
+          set -euo pipefail
           mkdir -p docs/screenshots
-          cp build/visual/game_1280x720.png docs/screenshots/1444-game-1280.png
-          cp build/visual/city_1366x768.png docs/screenshots/1444-city-1366.png
-          cp build/visual/menu_1366x768.png docs/screenshots/1444-menu-1366.png
+          cp build/visual/game_*.png docs/screenshots/1444-game-1280.png
+          cp build/visual/city_*.png docs/screenshots/1444-city-1366.png
+          cp build/visual/menu_*.png docs/screenshots/1444-menu-1366.png
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs/screenshots
@@ -59,5 +61,8 @@ jobs:
             echo 'The rendered screenshots are unchanged.'
           else
             git commit -m 'Capture rendered 1444 interface for visual review [skip ci]'
-            git push origin "$GITHUB_REF_NAME"
+            if ! git push origin "$GITHUB_REF_NAME" >build/visual/publish.log 2>&1; then
+              echo "::error title=Screenshot publish failed::$(tail -n 3 build/visual/publish.log | tr '\n' ' ')"
+              exit 1
+            fi
           fi
