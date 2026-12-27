@@ -3,6 +3,7 @@ extends SceneTree
 ## Run with: godot --headless --path . --script res://tests/test_strategy_ui.gd
 
 const GAME_SCENE = preload("res://scenes/world_map/game_screen.tscn")
+const MENU_SCENE = preload("res://scenes/main_menu/main_menu.tscn")
 var failures: int = 0
 
 
@@ -13,6 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
     await _test_strategy_controls()
     await _test_all_country_layouts()
+    await _test_widescreen_and_menu()
     print("GRAND DOMINION STRATEGY UI TESTS: ", "PASS" if failures == 0 else "%d FAILED" % failures)
     quit(0 if failures == 0 else 1)
 
@@ -30,6 +32,12 @@ func _test_strategy_controls() -> void:
         "map-first HUD starts with no left overlay"
     )
     _check(screen._context_dock.active_tab == "province", "province details replace permanent center overlays")
+    _check(screen._context_dock._buttons.size() == 5, "five contextual tabs include real economy")
+    var opening_balance: Dictionary = state.monthly_balance("ottomans")
+    _check(screen._top_income.text.contains("%.1f" % opening_balance["income"]), "top bar shows real monthly income")
+    _check(screen._top_expenses.text.contains("%.1f" % opening_balance["expenses"]), "top bar shows real expenses")
+    _check(screen._knowledge_label.text.contains("20"), "research points appear in the top bar")
+    _check(screen._country_banner.tooltip_text.contains("Temsili"), "country banner is labeled as representative")
     _check(
         not screen._military_card.visible and not screen._diplomacy_card.visible,
         "army and diplomacy panels stay off the map until selected"
@@ -43,6 +51,22 @@ func _test_strategy_controls() -> void:
     _check(screen._exhaustion_label.text.contains("0 / 100"), "war exhaustion displayed")
     _check(screen._province_unrest.text.contains("/ 100"), "local unrest displayed")
     _check(screen._province_fort.text.contains("/ 3"), "fort level displayed")
+    screen._context_dock._buttons["economy"].pressed.emit()
+    await process_frame
+    _check(screen._economy_panel.visible and screen._context_dock.active_tab == "economy", "economy tab opens")
+    _check_layout(screen, "economy drawer open")
+    _check(screen._economy_panel._tax.text.contains("%.1f" % opening_balance["tax"]), "economy shows real tax")
+    _check(screen._economy_panel._trade.text.contains("%.1f" % opening_balance["trade"]), "economy shows trade")
+    _check(
+        roundi(screen._economy_panel._tax_bar.value + screen._economy_panel._trade_bar.value) == 100,
+        "economy bars show actual income shares"
+    )
+    screen._economy_panel._slider.value = 30
+    _check(state.player_country()["tax_rate"] == 30, "economy tax slider changes world state")
+    _check(screen._tax_value.text == "%30", "country ledger and economy stay synchronized")
+    screen._economy_panel._slider.value = 25
+    _check(state.player_country()["tax_rate"] == 25, "tax decision can be reversed")
+    screen._context_dock.select("province")
     _check(not screen._strategy_panel._research_buttons["military"].disabled, "first technology can be bought")
     screen._strategy_toggle.pressed.emit()
     await process_frame
@@ -239,6 +263,53 @@ func _test_all_country_layouts() -> void:
     await process_frame
 
 
+func _test_widescreen_and_menu() -> void:
+    root.content_scale_size = Vector2i(1366, 768)
+    var state := WorldState.new()
+    _check(state.load_campaign() and state.choose_country("ottomans"), "widescreen campaign starts")
+    var screen: GameScreen = GAME_SCENE.instantiate() as GameScreen
+    screen.configure(state)
+    root.add_child(screen)
+    await process_frame
+    _check(screen.size == Vector2(1366, 768), "1366x768 scales the actual game controls")
+    for tab in ["province", "cities", "army", "diplomacy", "economy"]:
+        screen._context_dock.select(tab)
+        await process_frame
+        _check_layout(screen, "1366x768 " + tab)
+    _check(
+        screen._economy_panel.get_global_rect().grow(1).encloses(screen._economy_panel._slider.get_global_rect()),
+        "1366x768 economy tax control is on screen"
+    )
+    screen._country_toggle.pressed.emit()
+    await process_frame
+    _check_layout(screen, "1366x768 country ledger")
+    screen._country_toggle.pressed.emit()
+    screen._strategy_toggle.pressed.emit()
+    await process_frame
+    _check_layout(screen, "1366x768 strategy cabinet")
+    screen._set_speed(3)
+    var before: int = state.elapsed_days
+    for tick in range(4):
+        screen._process(0.25)
+    _check(state.elapsed_days > before, "time controls advance the live simulation")
+    screen._set_speed(0)
+    _check(screen.speed == 0, "pause control stops time")
+    screen.queue_free()
+    await process_frame
+
+    var menu: MainMenu = MENU_SCENE.instantiate() as MainMenu
+    menu.configure(state)
+    root.add_child(menu)
+    await process_frame
+    _check(menu.size == Vector2(1366, 768), "main menu follows 1366x768 viewport")
+    _check(menu._country_option.item_count == state.country_order.size(), "main menu lists all playable states")
+    _check(menu._country_info.text.contains("Başkent"), "main menu shows a live country profile")
+    menu.queue_free()
+    await process_frame
+    root.content_scale_size = Vector2i(1280, 720)
+    await process_frame
+
+
 func _check_layout(screen: GameScreen, context: String) -> void:
     var cards: Array[PanelContainer] = []
     for child in screen.get_children():
@@ -251,13 +322,17 @@ func _check_layout(screen: GameScreen, context: String) -> void:
             _check(
                 not cards[i].get_global_rect().intersects(cards[j].get_global_rect()), context + " cards don't overlap"
             )
-    _check(screen._strategy_toggle.get_global_rect().end.x <= 1264.0, context + " top bar remains on screen")
+    var bounds: Rect2 = screen.get_global_rect()
+    _check(screen._strategy_toggle.get_global_rect().end.x <= bounds.end.x - 16.0, context + " top bar stays visible")
     _check(
-        not screen._province_card.visible or screen._relief_button.get_global_rect().end.y <= 644.0,
-        context + " province actions remain visible at 720p"
+        not screen._province_card.visible or screen._relief_button.get_global_rect().end.y <= bounds.end.y - 74.0,
+        context + " province actions remain visible"
     )
     for card in cards:
-        _check(not card.get_global_rect().has_point(Vector2(700, 340)), context + " central map remains visible")
+        _check(
+            not card.get_global_rect().has_point(bounds.position + bounds.size * Vector2(0.55, 0.47)),
+            context + " central map remains visible"
+        )
 
 
 func _check(ok: bool, description: String) -> void:

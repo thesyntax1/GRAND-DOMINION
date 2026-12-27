@@ -18,7 +18,7 @@ func configure(state: WorldState) -> void:
 
 
 func _ready() -> void:
-    add_theme_stylebox_override("panel", UIStyle.box(Color("#101e28"), UIStyle.BORDER, 6, 14))
+    add_theme_stylebox_override("panel", UIStyle.box(UIStyle.PANEL, UIStyle.BORDER, 7, 15))
     var scroll := ScrollContainer.new()
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -28,17 +28,18 @@ func _ready() -> void:
     column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     column.add_theme_constant_override("separation", 10)
     scroll.add_child(column)
-    column.add_child(UIStyle.label("DİPLOMASİ  /  DEVLETLER", 11, UIStyle.GOLD))
-    war_summary = UIStyle.label("", 16, UIStyle.TEXT, true)
+    column.add_child(UIStyle.section("DİPLOMASİ  /  DEVLETLER"))
+    war_summary = UIStyle.label("", 19, UIStyle.TEXT, true)
     war_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(war_summary)
     column.add_child(UIStyle.divider())
-    column.add_child(UIStyle.label("SAVAŞ VE BARIŞ", 11, UIStyle.GOLD))
+    column.add_child(UIStyle.section("SAVAŞ VE BARIŞ"))
     var actions := HBoxContainer.new()
     actions.add_theme_constant_override("separation", 8)
     column.add_child(actions)
     declare_button = UIStyle.button("SAVAŞ İLAN ET")
-    declare_button.add_theme_font_size_override("font_size", 11)
+    UIStyle.style_danger(declare_button)
+    declare_button.add_theme_font_size_override("font_size", 12)
     declare_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     actions.add_child(declare_button)
     peace_button = UIStyle.button("BARIŞ YAP", true)
@@ -49,7 +50,7 @@ func _ready() -> void:
     peace_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(peace_hint)
     column.add_child(UIStyle.divider())
-    column.add_child(UIStyle.label("İLİŞKİ VE TİCARET", 11, UIStyle.GOLD))
+    column.add_child(UIStyle.section("İLİŞKİ VE TİCARET"))
     var exchanges := HBoxContainer.new()
     exchanges.add_theme_constant_override("separation", 8)
     column.add_child(exchanges)

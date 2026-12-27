@@ -20,6 +20,22 @@ func _capture() -> void:
         push_error("Unknown visual snapshot: " + view)
         quit(1)
         return
+    var requested := Vector2i.ZERO
+    if args.size() > 1:
+        var dimensions: PackedStringArray = args[1].split("x")
+        if dimensions.size() != 2 or not dimensions[0].is_valid_int() or not dimensions[1].is_valid_int():
+            push_error("Invalid capture resolution: " + args[1])
+            quit(1)
+            return
+        requested = Vector2i(int(dimensions[0]), int(dimensions[1]))
+        if requested.x < 640 or requested.y < 480:
+            push_error("Capture resolution is too small: " + args[1])
+            quit(1)
+            return
+        # Godot's default keep-aspect scaling rounds 1366 down to 1365.
+        # Matching the actual window dimensions makes pixel and layout tests
+        # honest without resampling or padding the rendered frame.
+        root.content_scale_size = requested
 
     var state := WorldState.new()
     if not state.load_campaign() or not state.choose_country("ottomans"):
@@ -54,6 +70,15 @@ func _capture() -> void:
     var image: Image = texture.get_image()
     if image == null or image.is_empty():
         push_error("The graphical renderer returned an empty screenshot.")
+        quit(1)
+        return
+    if requested != Vector2i.ZERO and Vector2i(image.get_width(), image.get_height()) != requested:
+        push_error(
+            (
+                "Captured %dx%d instead of %dx%d pixels."
+                % [image.get_width(), image.get_height(), requested.x, requested.y]
+            )
+        )
         quit(1)
         return
     var directory: String = ProjectSettings.globalize_path("res://build/visual")

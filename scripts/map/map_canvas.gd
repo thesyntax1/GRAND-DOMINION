@@ -8,12 +8,14 @@ signal city_selected(city_id: String)
 
 const UI_FONT = preload("res://assets/fonts/Manrope.ttf")
 const TITLE_FONT = preload("res://assets/fonts/Cinzel.ttf")
-const SEA := Color("#112c3a")
-const GRID := Color(0.59, 0.70, 0.68, 0.08)
-const COAST := Color("#91a6a0")
-const NEUTRAL_LAND := Color("#455957")
-const INK := Color("#172f3b")
-const GOLD := Color("#f1d79d")
+const SEA := Color("#102d3a")
+const SHELF := Color("#1f4853")
+const GRID := Color(0.73, 0.81, 0.78, 0.055)
+const COAST := Color("#b0bbae")
+const NEUTRAL_LAND := Color("#576963")
+const INK := Color("#162a34")
+const GOLD := Color("#f6d493")
+const FRONTIER := Color("#e4cfaa")
 const MIN_ZOOM := 0.46
 const MAX_ZOOM := 3.2
 
@@ -34,6 +36,7 @@ var _world_size: Vector2 = Vector2(1600, 880)
 var _land: Array[PackedVector2Array] = []
 var _lakes: Array[PackedVector2Array] = []
 var _shapes: Array[Dictionary] = []
+var _frontiers: Array[Dictionary] = []  # shared edges; owners are read live, not frozen at 1444
 var _shapes_by_id: Dictionary = {}
 var _city_points: Dictionary = {}  # city id -> atlas point, computed once per scenario
 var _view_ready: bool = false
@@ -62,6 +65,7 @@ func configure(world: WorldState, is_preview: bool = false) -> void:
     _land.clear()
     _lakes.clear()
     _shapes.clear()
+    _frontiers.clear()
     _shapes_by_id.clear()
     _city_points.clear()
     for path in state.atlas.get("land", []):
@@ -73,14 +77,23 @@ func configure(world: WorldState, is_preview: bool = false) -> void:
             "id": str(entry["id"]),
             "anchor": Vector2(float(entry["anchor"][0]), float(entry["anchor"][1])),
             "parts": [],
-            "rects": []
+            "rects": [],
+            "terrain_marks": PackedVector2Array()
         }
         for raw in entry.get("parts", []):
             var path: PackedVector2Array = _to_path(raw)
             shape_data["parts"].append(path)
             shape_data["rects"].append(_bounds_of(path))
+        # Sparse scenario-terrain marks are computed once, not on every frame.
+        # They are stylized cartography, NOT a real-world elevation raster.
+        shape_data["terrain_marks"] = _make_terrain_marks(shape_data)
         _shapes.append(shape_data)
         _shapes_by_id[shape_data["id"]] = shape_data
+    for entry in state.atlas.get("frontiers", []):
+        var edges: Array[PackedVector2Array] = []
+        for raw in entry["paths"]:
+            edges.append(_to_path(raw))
+        _frontiers.append({"a": str(entry["a"]), "b": str(entry["b"]), "paths": edges})
     # The atlas intentionally has coarse province polygons. These are settlement
     # *points*, not invented city boundaries. Keep both dots within their region.
     for province_id in state.province_order:
@@ -258,6 +271,36 @@ func _on_mouse_exited() -> void:
     queue_redraw()
 
 
+func _make_terrain_marks(shape_data: Dictionary) -> PackedVector2Array:
+    var marks := PackedVector2Array()
+    var terrain: String = str(state.provinces[shape_data["id"]]["terrain"])
+    if terrain not in ["hills", "mountains", "forest", "desert"]:
+        return marks
+    for part in shape_data["parts"]:
+        var bounds: Rect2 = _bounds_of(part)
+        for y in range(ceili(bounds.position.y / 40.0) * 40, floori(bounds.end.y), 40):
+            for x in range(ceili(bounds.position.x / 40.0) * 40, floori(bounds.end.x), 40):
+                var point := Vector2(x + 8 * (int(y / 40) % 2), y)
+                if Geometry2D.is_point_in_polygon(point, part):
+                    marks.append(point)
+    return marks
+
+
+func _draw_terrain(shape_data: Dictionary) -> void:
+    var marks: PackedVector2Array = shape_data["terrain_marks"]
+    var terrain: String = str(state.provinces[shape_data["id"]]["terrain"])
+    for point in marks:
+        match terrain:
+            "forest":
+                draw_circle(point, 1.5 / zoom, Color(0.07, 0.20, 0.18, 0.3))
+            "desert":
+                draw_circle(point, 1.2 / zoom, Color(1.0, 0.91, 0.70, 0.24))
+            "hills", "mountains":
+                draw_line(point + Vector2(-4, 2), point + Vector2(1, -3), Color(0.09, 0.19, 0.21, 0.34), 1.4 / zoom)
+                if terrain == "mountains":
+                    draw_line(point + Vector2(1, -3), point + Vector2(5, 1), Color(0.09, 0.19, 0.21, 0.34), 1.4 / zoom)
+
+
 func _draw() -> void:
     draw_rect(Rect2(Vector2.ZERO, size), SEA)
     if state == null:
@@ -269,48 +312,67 @@ func _draw() -> void:
     for y in range(0, int(_world_size.y), 100):
         draw_line(Vector2(0, y), Vector2(_world_size.x, y), GRID, 1.0 / zoom)
 
+    # A double-width vector shelf is drawn UNDER Natural Earth land. Only the
+    # seaward half remains visible; there is no texture, blur or extra scene.
     for land in _land:
+        _outline(land, SHELF, 17.0 / zoom)
+        _outline(land, Color("#315d66"), 7.0 / zoom)
         draw_colored_polygon(land, NEUTRAL_LAND)
     for shape_data in _shapes:
         var id: String = shape_data["id"]
         var province: Dictionary = state.provinces[id]
         var country: Dictionary = state.countries[province["owner"]]
         var color: Color = Color(str(country["color"]))
-        var fill: Color = color.darkened(0.16)
+        var fill: Color = color.darkened(0.12)
         if preview_mode and str(province["owner"]) != focus_country_id:
-            fill = fill.darkened(0.42)
+            fill = fill.darkened(0.40)
         elif not preview_mode and view_mode == "unrest":
             fill = Color("#508e79").lerp(Color("#b54443"), float(province["unrest"]) / 100.0)
         elif not preview_mode and str(province["owner"]) == state.player_country_id:
-            fill = fill.lightened(0.08)
+            fill = fill.lightened(0.07)
         if id == hovered_id or id == selected_id:
-            fill = fill.lightened(0.22)
+            fill = fill.lightened(0.17)
         for part in shape_data["parts"]:
             draw_colored_polygon(part, fill)
+        if not preview_mode:
+            _draw_terrain(shape_data)
 
-    # Draw boundaries after fills so adjacent countries cannot paint over them.
+    # Three independent scales: fine province seam, live national frontier,
+    # then selection / orders. The shared edges change owner after a conquest.
+    for shape_data in _shapes:
+        for part in shape_data["parts"]:
+            _outline(part, INK, 0.95 / zoom)
+    for frontier in _frontiers:
+        if not _is_country_frontier(frontier):
+            continue
+        for path in frontier["paths"]:
+            draw_polyline(path, INK, 4.2 / zoom, true)
+            draw_polyline(path, FRONTIER, 1.6 / zoom, true)
     for shape_data in _shapes:
         var id: String = shape_data["id"]
         var province: Dictionary = state.provinces[id]
-        var highlight: bool = id == selected_id or id == hovered_id
         var source: bool = not preview_mode and id == command_source_id
         var neighbor: bool = not preview_mode and state.route_type(command_source_id, id) != ""
         var hostile: bool = (
             not preview_mode and state.diplomacy.is_at_war(state.player_country_id, str(province["owner"]))
         )
-        var border: Color = (
-            GOLD
-            if highlight
-            else (UIStyle.MINT if source else (UIStyle.GOLD_SOFT if neighbor else (UIStyle.RED if hostile else INK)))
-        )
-        var width: float = (2.5 if highlight or source else (1.8 if neighbor or hostile else 1.3)) / zoom
-        for part in shape_data["parts"]:
-            _outline(part, border, width)
+        if id == selected_id:
+            for part in shape_data["parts"]:
+                _outline(part, GOLD, 2.5 / zoom)
+        elif id == hovered_id or source or neighbor or hostile:
+            var accent: Color = (
+                UIStyle.TEXT
+                if id == hovered_id
+                else (UIStyle.MINT if source else (UIStyle.GOLD_SOFT if neighbor else UIStyle.RED))
+            )
+            var width: float = (1.9 if source or id == hovered_id else 1.5) / zoom
+            for part in shape_data["parts"]:
+                _outline(part, accent, width)
     for land in _land:
-        _outline(land, COAST.darkened(0.25), 1.4 / zoom)
+        _outline(land, COAST, 1.3 / zoom)
     for lake in _lakes:
         draw_colored_polygon(lake, SEA)
-        _outline(lake, COAST.darkened(0.15), 1.2 / zoom)
+        _outline(lake, COAST, 1.0 / zoom)
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
     _draw_map_labels()
     if not preview_mode:
@@ -329,11 +391,18 @@ func _draw_cities() -> void:
             continue
         var chosen: bool = id == selected_city_id
         var hovered: bool = id == hovered_city_id
-        var player: bool = str(state.provinces[city["province"]]["owner"]) == state.player_country_id
+        var owner: String = str(state.provinces[city["province"]]["owner"])
+        var player: bool = owner == state.player_country_id
+        var capital_city: bool = bool(city["center"]) and state.active_capital(owner) == str(city["province"])
         var tint: Color = GOLD if chosen else (UIStyle.MINT if hovered or player else UIStyle.TEXT)
-        draw_circle(point, 5.4 if chosen or hovered else 3.4, INK)
-        draw_circle(point, 3.5 if chosen or hovered else 2.1, tint)
-        if chosen or hovered or (zoom >= 2.0 and bool(city["center"])):
+        # The capital diamond already marks its central city. Do not cover it
+        # with a second dot; keep its existing city_at() hit target intact.
+        if not capital_city:
+            draw_circle(point, 4.3 if chosen or hovered else 2.8, INK)
+            draw_circle(point, 2.8 if chosen or hovered else 1.5, tint)
+        elif chosen or hovered:
+            draw_circle(point, 1.6, INK)
+        if chosen or hovered or (zoom >= 1.9 and bool(city["center"])):
             var rect := Rect2(point + Vector2(10, -12), Vector2(117, 20))
             if chosen or hovered or not _label_overlaps(rect, occupied):
                 occupied.append(rect)
@@ -391,12 +460,34 @@ func _draw_armies() -> void:
         if not _on_screen(point):
             continue
         var is_player: bool = str(army["owner"]) == state.player_country_id
-        var badge := Rect2(point - Vector2(24, 11), Vector2(48, 21))
-        draw_rect(badge, UIStyle.INK)
-        draw_rect(badge, UIStyle.MINT if is_player else UIStyle.RED, false, 1.4)
+        var is_hostile: bool = state.diplomacy.is_at_war(state.player_country_id, str(army["owner"]))
+        # Strategic zoom keeps the player's forces, opponents at war, and the
+        # selected province readable; all armies reappear on tactical zoom.
+        if zoom < 1.45 and not is_player and not is_hostile and location != selected_id:
+            continue
+        var badge := Rect2(point - Vector2(23, 11), Vector2(46, 20))
+        draw_rect(badge, Color("#10202b"))
+        draw_rect(Rect2(badge.position, Vector2(3, badge.size.y)), UIStyle.MINT if is_player else UIStyle.RED)
+        draw_rect(badge, Color("#597077"), false, 1.0)
         var soldiers: int = int(army["soldiers"])
         var caption: String = "%.1fk" % (float(soldiers) / 1000.0) if soldiers >= 1000 else str(soldiers)
-        draw_string(UI_FONT, point + Vector2(-24, 4), caption, HORIZONTAL_ALIGNMENT_CENTER, 48, 10, UIStyle.TEXT)
+        draw_string(UI_FONT, point + Vector2(-18, 4), caption, HORIZONTAL_ALIGNMENT_CENTER, 39, 11, UIStyle.TEXT)
+
+
+func _is_country_frontier(frontier: Dictionary) -> bool:
+    return str(state.provinces[frontier["a"]]["owner"]) != str(state.provinces[frontier["b"]]["owner"])
+
+
+func _draw_capital(point: Vector2, highlighted: bool) -> void:
+    var tint: Color = GOLD if highlighted else UIStyle.TEXT
+    draw_circle(point, 7.4, INK)
+    draw_colored_polygon(
+        PackedVector2Array(
+            [point + Vector2(0, -6), point + Vector2(6, 0), point + Vector2(0, 6), point + Vector2(-6, 0)]
+        ),
+        tint
+    )
+    draw_circle(point, 1.5, INK)
 
 
 func _draw_map_labels() -> void:
@@ -414,10 +505,11 @@ func _draw_map_labels() -> void:
                 entry[1],
                 HORIZONTAL_ALIGNMENT_CENTER,
                 180,
-                14,
-                Color(0.69, 0.79, 0.78, 0.4)
+                15,
+                Color(0.73, 0.83, 0.82, 0.48)
             )
 
+    var highlighted_country: String = focus_country_id if preview_mode else state.player_country_id
     var occupied: Array[Rect2] = []
     for country_id in state.country_order:
         var country: Dictionary = state.countries[country_id]
@@ -427,54 +519,46 @@ func _draw_map_labels() -> void:
         var point: Vector2 = world_to_screen(_shapes_by_id[capital_id]["anchor"])
         if not _on_screen(point):
             continue
-        draw_circle(point, 4.5, INK)
-        var highlighted_country: String = focus_country_id if preview_mode else state.player_country_id
-        draw_circle(point, 2.3, GOLD if country_id == highlighted_country else UIStyle.TEXT)
-        if zoom < 0.67 or (not preview_mode and zoom >= 1.15):
+        _draw_capital(point, country_id == highlighted_country)
+        if zoom < 0.65 or zoom >= 1.48:
             continue
-        var label_rect := Rect2(point + Vector2(-67, 5), Vector2(134, 22))
-        var overlaps: bool = false
-        for used in occupied:
-            if label_rect.intersects(used):
-                overlaps = true
-                break
-        if overlaps and country_id != highlighted_country:
+        # The selected capital's province name is shown instead of a duplicate
+        # national label. Other capitals lead the political overview.
+        if not preview_mode and capital_id == selected_id:
             continue
-        occupied.append(label_rect)
-        var label_color: Color = GOLD if country_id == highlighted_country else UIStyle.TEXT
-        draw_string(
-            UI_FONT,
-            point + Vector2(-67, 20),
-            str(country["short_name"]),
-            HORIZONTAL_ALIGNMENT_CENTER,
-            134,
-            11,
-            label_color
-        )
+        var rect := Rect2(point + Vector2(-72, 8), Vector2(144, 25))
+        if _label_overlaps(rect, occupied) and country_id != highlighted_country:
+            continue
+        occupied.append(rect)
+        var text: String = str(country["short_name"])
+        var color: Color = GOLD if country_id == highlighted_country else UIStyle.TEXT
+        draw_string(TITLE_FONT, point + Vector2(-72, 26), text, HORIZONTAL_ALIGNMENT_CENTER, 144, 12, INK)
+        draw_string(TITLE_FONT, point + Vector2(-72, 25), text, HORIZONTAL_ALIGNMENT_CENTER, 144, 12, color)
 
-    if preview_mode or zoom < 1.15:
+    if preview_mode or zoom < 0.65:
         return
-    # Province names replace national capital labels at tactical zoom. Do not
-    # cover the selected region even when nearby labels must be culled.
+    # At strategic zoom only the selected / hovered province is named. Zooming
+    # in replaces national labels with local names (plus settlement names).
     for shape_data in _shapes:
         var id: String = shape_data["id"]
+        var highlight: bool = id == selected_id or id == hovered_id
+        if zoom < 1.48 and not highlight:
+            continue
         var point: Vector2 = world_to_screen(shape_data["anchor"])
         if not _on_screen(point):
             continue
-        var rect := Rect2(point + Vector2(-69, 15), Vector2(138, 21))
-        var highlight: bool = id == selected_id or id == hovered_id
+        var rect := Rect2(point + Vector2(-70, 14), Vector2(140, 23))
         if not highlight and _label_overlaps(rect, occupied):
             continue
         occupied.append(rect)
-        draw_string(
-            UI_FONT,
-            point + Vector2(-69, 32),
-            str(state.provinces[id]["name"]),
-            HORIZONTAL_ALIGNMENT_CENTER,
-            138,
-            12 if highlight else 11,
-            GOLD if highlight else Color("#eef0df")
-        )
+        if highlight:
+            var plate := Rect2(point + Vector2(-67, 15), Vector2(134, 22))
+            draw_rect(plate, Color(0.06, 0.15, 0.20, 0.86))
+            draw_rect(Rect2(plate.position, Vector2(2, plate.size.y)), GOLD)
+        var text: String = str(state.provinces[id]["name"])
+        var tint: Color = GOLD if highlight else UIStyle.TEXT
+        draw_string(UI_FONT, point + Vector2(-67, 32), text, HORIZONTAL_ALIGNMENT_CENTER, 134, 13, INK)
+        draw_string(UI_FONT, point + Vector2(-67, 31), text, HORIZONTAL_ALIGNMENT_CENTER, 134, 13, tint)
 
 
 func _outline(path: PackedVector2Array, color: Color, width: float) -> void:

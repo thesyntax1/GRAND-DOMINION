@@ -26,59 +26,63 @@ func configure(state: WorldState) -> void:
 
 
 func _ready() -> void:
-    add_theme_stylebox_override("panel", UIStyle.box(Color("#101e28"), UIStyle.BORDER, 6, 16))
+    add_theme_stylebox_override("panel", UIStyle.box(UIStyle.PANEL, UIStyle.BORDER, 7, 15))
+    var frame := VBoxContainer.new()
+    frame.add_theme_constant_override("separation", 7)
+    add_child(frame)
+    frame.add_child(UIStyle.section("ŞEHİRLER  /  EYALET İÇİ"))
+    _heading = UIStyle.label("", 23, UIStyle.TEXT, true)
+    frame.add_child(_heading)
+    _share = UIStyle.label("", 13, UIStyle.MUTED)
+    _share.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    frame.add_child(_share)
+    frame.add_child(UIStyle.spacer(2))
+
     var scroll := ScrollContainer.new()
     scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
     scroll.follow_focus = true
-    add_child(scroll)
+    scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    frame.add_child(scroll)
     var column := VBoxContainer.new()
     column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    column.add_theme_constant_override("separation", 9)
+    column.add_theme_constant_override("separation", 8)
     scroll.add_child(column)
-    column.add_child(UIStyle.label("YERLEŞİMLER  /  EYALET İÇİ", 11, UIStyle.GOLD))
-    _heading = UIStyle.label("", 22, UIStyle.TEXT, true)
-    column.add_child(_heading)
-    _share = UIStyle.label("", 12, UIStyle.MUTED)
-    _share.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    column.add_child(_share)
-    column.add_child(UIStyle.divider())
-
+    column.add_child(UIStyle.section("YERLEŞİM SEÇ"))
     for index in range(2):
         var button: Button = UIStyle.button("")
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-        button.add_theme_font_size_override("font_size", 12)
+        button.add_theme_font_size_override("font_size", 13)
         button.pressed.connect(_choose_from_list.bind(index))
         column.add_child(button)
         _city_buttons[index] = button
 
-    var detail: PanelContainer = UIStyle.panel(Color("#1b3038"), 14)
+    var detail: PanelContainer = UIStyle.panel(UIStyle.PANEL_INSET, 14)
     column.add_child(detail)
     var info := VBoxContainer.new()
-    info.add_theme_constant_override("separation", 8)
+    info.add_theme_constant_override("separation", 9)
     detail.add_child(info)
-    _city_title = UIStyle.label("", 19, UIStyle.TEXT, true)
+    _city_title = UIStyle.label("", 21, UIStyle.TEXT, true)
     info.add_child(_city_title)
     _role = UIStyle.label("", 11, UIStyle.GOLD)
     info.add_child(_role)
     info.add_child(UIStyle.divider())
     _population = _row(info, "Kent nüfusu")
-    _province_total = _row(info, "Eyalet nüfusu")
+    _province_total = _row(info, "Eyalet toplamı")
     _market_level = _row(info, "Pazar düzeyi")
     _income = _row(info, "Ticarete katkı")
-    _market_button = UIStyle.button("PAZAR KUR", true)
-    _market_button.pressed.connect(_build_market)
-    column.add_child(_market_button)
+    _income.add_theme_color_override("font_color", UIStyle.MINT)
     var note: Label = UIStyle.label(
-        (
-            "Pazar geliri eyalet huzuruna, kent nüfusuna, ticaret politikasına ve araştırmaya bağlıdır. "
-            + "Kent nüfusu eyalet toplamının içindedir; ayrıca sayılmaz."
-        ),
+        "Pazar geliri huzur, kent nüfusu ve araştırmaya bağlıdır. Kent nüfusu eyalet toplamının içindedir.",
         11,
         UIStyle.MUTED
     )
     note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(note)
+    frame.add_child(UIStyle.divider())
+    _market_button = UIStyle.button("PAZAR KUR", true)
+    _market_button.pressed.connect(_build_market)
+    frame.add_child(_market_button)
     world.values_changed.connect(refresh)
 
 
@@ -160,8 +164,8 @@ func refresh() -> void:
 func _row(parent: VBoxContainer, caption: String) -> Label:
     var row := HBoxContainer.new()
     parent.add_child(row)
-    row.add_child(UIStyle.label(caption, 12, UIStyle.MUTED))
-    var value: Label = UIStyle.label("—", 12, UIStyle.TEXT)
+    row.add_child(UIStyle.label(caption, 13, UIStyle.MUTED))
+    var value: Label = UIStyle.label("—", 13, UIStyle.TEXT)
     value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     row.add_child(value)

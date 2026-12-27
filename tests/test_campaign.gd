@@ -18,6 +18,15 @@ func _run() -> void:
     _check(state.countries.size() == 23, "23 playable countries")
     _check(state.provinces.size() == 50, "50 selectable provinces")
     _check(state.atlas["provinces"].size() == 50, "map geometry count matches scenario")
+    var edges: Array = state.atlas.get("frontiers", [])
+    _check(edges.size() >= 80, "map has shared geometric edges for nation borders")
+    var valid_edges: bool = true
+    for edge in edges:
+        valid_edges = valid_edges and state.provinces.has(edge["a"]) and state.provinces.has(edge["b"])
+        valid_edges = valid_edges and edge["paths"].size() > 0 and edge["a"] != edge["b"]
+        for path in edge["paths"]:
+            valid_edges = valid_edges and path.size() >= 2
+    _check(valid_edges, "national edges refer to real adjacent scenario provinces")
     _check(state.choose_country("ottomans"), "country selection")
     _check(not state.choose_country("unknown"), "invalid country rejected")
     _check(state.country_population("ottomans") > 0, "population aggregation")
@@ -99,6 +108,22 @@ func _run() -> void:
     await process_frame
     _check_panels_fit(game, "campaign screen")
     var map: MapCanvas = game._map
+    _check(map._frontiers.size() == edges.size(), "map prepares each shared country frontier once")
+    var edirne_edge: Dictionary = {}
+    for edge in map._frontiers:
+        if (
+            (edge["a"] == "edirne" and edge["b"] == "constantinople")
+            or (edge["b"] == "edirne" and edge["a"] == "constantinople")
+        ):
+            edirne_edge = edge
+            break
+    _check(not edirne_edge.is_empty(), "Ottoman / Byzantine country border has a geographic edge")
+    if not edirne_edge.is_empty():
+        _check(map._is_country_frontier(edirne_edge), "initial nation boundary is drawn")
+        state.provinces["constantinople"]["owner"] = "ottomans"
+        _check(not map._is_country_frontier(edirne_edge), "conquest removes obsolete national border")
+        state.provinces["constantinople"]["owner"] = "byzantium"
+        _check(map._is_country_frontier(edirne_edge), "restoring ownership restores nation boundary")
     for geometry in state.atlas["provinces"]:
         var anchor: Vector2 = Vector2(geometry["anchor"][0], geometry["anchor"][1])
         _check(

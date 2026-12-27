@@ -10,6 +10,7 @@ from our own scenario seeds, NOT reconstructed historical borders.
 from __future__ import annotations
 
 import json
+from itertools import combinations
 from pathlib import Path
 
 from shapely.geometry import MultiPoint, Point, Polygon, box, shape
@@ -48,6 +49,20 @@ def paths(geometry, minimum_area: float = 0.02) -> list[list[list[float]]]:
     return result
 
 
+def frontier_paths(geometry) -> list[list[list[float]]]:
+    """Retain shared Voronoi edges so the renderer can distinguish changing owners."""
+    if geometry.is_empty:
+        return []
+    if geometry.geom_type == "LineString":
+        simplified = geometry.simplify(0.025, preserve_topology=True)
+        if simplified.length < 0.05:
+            return []
+        return [[to_pixels(x, y) for x, y in simplified.coords]]
+    if hasattr(geometry, "geoms"):
+        return [path for part in geometry.geoms for path in frontier_paths(part)]
+    return []
+
+
 def feature_union(filename: str):
     payload = json.loads((ROOT / "tools" / "source" / filename).read_text(encoding="utf-8"))
     return unary_union([shape(feature["geometry"]) for feature in payload["features"]])
@@ -71,11 +86,13 @@ def main() -> None:
     sites = MultiPoint([Point(seed["lon"], seed["lat"]) for seed in seeds])
     cells = list(polygons(voronoi_diagram(sites, envelope=world_box)))
     province_paths = {}
+    province_geometries = {}
     for cell in cells:
         members = [seed for seed in seeds if cell.buffer(1e-7).covers(Point(seed["lon"], seed["lat"]))]
         if len(members) != 1:
             raise ValueError(f"Expected one seed in each Voronoi cell, got {len(members)}")
         clipped = cell.intersection(active_land)
+        province_geometries[members[0]["id"]] = clipped
         seed_point = Point(members[0]["lon"], members[0]["lat"])
         # Coarse coastlines can put a real coastal city a few pixels at sea.
         label_point = seed_point if clipped.contains(seed_point) else clipped.representative_point()
@@ -89,12 +106,26 @@ def main() -> None:
         empty = [seed["id"] for seed in seeds if not province_paths.get(seed["id"], {}).get("parts")]
         raise ValueError(f"Missing province geometry: {empty}")
 
+    # Only actual shared polygon edges: no guessed historical lines or state
+    # snapshots. Ownership is checked each frame, so conquests redraw borders.
+    frontiers = []
+    for first, second in combinations(seeds, 2):
+        a, b = first["id"], second["id"]
+        first_geometry, second_geometry = province_geometries[a], province_geometries[b]
+        if not first_geometry.envelope.intersects(second_geometry.envelope):
+            continue
+        shared = first_geometry.boundary.intersection(second_geometry.boundary)
+        shared_paths = frontier_paths(shared)
+        if shared_paths:
+            frontiers.append({"a": a, "b": b, "paths": shared_paths})
+
     data = {
         "schema_version": 1,
         "bounds": [MAP_WIDTH, MAP_HEIGHT],
         "land": paths(land.intersection(world_box), 0.05),
         "lakes": paths(lakes.intersection(world_box), 0.03),
         "provinces": [province_paths[seed["id"]] for seed in seeds],
+        "frontiers": frontiers,
     }
     target = ROOT / "data" / "maps" / "atlas_1444.json"
     target.parent.mkdir(parents=True, exist_ok=True)

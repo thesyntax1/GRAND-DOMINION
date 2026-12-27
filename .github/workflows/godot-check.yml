@@ -35,15 +35,15 @@ jobs:
           sudo apt-get install -y xvfb libgl1-mesa-dri libgl1
           ./scripts/install-godot.sh
           .local/bin/godot --headless --path . --import
-      - name: Capture game, city and menu at native resolution
+      - name: Capture game, city, economy and menu in both target layouts
         run: |
           set -euo pipefail
-          for setting in '1280x720 game' '1366x768 city' '1366x768 menu'; do
+          for setting in '1280x720 game' '1366x768 game' '1366x768 city' '1366x768 economy' '1366x768 menu'; do
             read -r resolution view <<< "$setting"
             timeout 90s xvfb-run -a -s "-screen 0 1366x768x24" \
               .local/bin/godot --path . --rendering-driver opengl3 \
               --resolution "$resolution" --windowed \
-              --script res://tools/visual_capture.gd -- "$view"
+              --script res://tools/visual_capture.gd -- "$view" "$resolution"
           done
           ls -lh build/visual/*.png
           echo "::notice title=Captured Godot frames::$(ls build/visual/*.png | tr '\n' ';')"
@@ -51,9 +51,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p docs/screenshots
-          cp build/visual/game_*.png docs/screenshots/1444-game-1280.png
-          cp build/visual/city_*.png docs/screenshots/1444-city-1366.png
-          cp build/visual/menu_*.png docs/screenshots/1444-menu-1366.png
+          cp build/visual/game_1280x720.png docs/screenshots/after-game-1280.png
+          cp build/visual/game_1366x768.png docs/screenshots/after-game-1366.png
+          cp build/visual/city_1366x768.png docs/screenshots/after-city-1366.png
+          cp build/visual/economy_1366x768.png docs/screenshots/after-economy-1366.png
+          cp build/visual/menu_1366x768.png docs/screenshots/after-menu-1366.png
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs/screenshots
