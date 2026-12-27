@@ -6,6 +6,7 @@ extends PanelContainer
 var title: Label
 var owner_label: Label
 var owner_mark: ColorRect
+var source_note: Label
 var income: Label
 var population: Label
 var production: Label
@@ -42,6 +43,10 @@ func _ready() -> void:
     owner_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     owner_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     identity.add_child(owner_label)
+    source_note = UIStyle.label("", 11, UIStyle.GOLD_SOFT)
+    source_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    source_note.visible = false  # The default schematic campaign retains its original hierarchy.
+    frame.add_child(source_note)
     income = UIStyle.label("", 13, UIStyle.MINT)
     income.tooltip_text = "Yerel aylık vergi/ticaret tahmini; ülke geneli anlaşmalar hariç."
     frame.add_child(income)
@@ -91,6 +96,23 @@ func _ready() -> void:
     relief_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     relief_button.add_theme_font_size_override("font_size", 12)
     actions.add_child(relief_button)
+
+
+func show_source_metadata(world: WorldState, province_id: String) -> void:
+    var source_based: bool = int(world.scenario.get("schema_version", 1)) == 2
+    source_note.visible = source_based
+    if source_based:
+        var reference: Dictionary = world.atlas_by_id[province_id]["source"]
+        source_note.text = (
+            "KAYNAK HÜCRESİ · %s (%d–%d) / bugünkü %s"
+            % [reference["political_name"], reference["period"][0], reference["period"][1], reference["modern_admin1"]]
+        )
+        source_note.tooltip_text = (
+            "Dönemsel yaklaşık siyasi yayılım + modern Natural Earth ADM1 kesişimi. "
+            + "1444 idari sınırı değildir; mevcut oyun sahipliği kaynaktan sonra değişebilir. "
+            + "Seshat Cliopatria v0.2.2 (CC BY 4.0)."
+        )
+        population.tooltip_text = "Temsili oyun nüfusu; tarihsel sayım değildir."
 
 
 func _metric(parent: HBoxContainer, caption: String) -> Label:

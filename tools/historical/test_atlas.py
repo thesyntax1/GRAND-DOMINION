@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Independent topology/ownership checks for the small committed source atlas.
+
+Requires build-time Shapely, but NOT the large original sources. For full
+reproduction/sha checks, run build_marmara.py --check with pinned inputs too.
+"""
+
+import json
+from itertools import combinations
+from pathlib import Path
+
+from shapely import coverage_is_valid
+from shapely.geometry import Point, Polygon
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def load(name):
+    return json.loads((ROOT / name).read_text(encoding="utf-8"))
+
+
+def main():
+    atlas = load("data/maps/atlas_marmara_1444.json")
+    scenario = load("data/scenarios/marmara_1444.json")
+    cities = load("data/scenarios/marmara_1444_cities.json")
+    assert atlas["schema_version"] == scenario["schema_version"] == 2
+    assert atlas["id"] == scenario["id"] == "marmara_source_1444"
+    assert len(atlas["provinces"]) == len(scenario["provinces"]) == len(cities["provinces"]) == 11
+    assert atlas["sources"]["cliopatria"]["license"] == "CC BY 4.0"
+    assert atlas["sources"]["cliopatria"]["license_url"] == "https://creativecommons.org/licenses/by/4.0/"
+    assert atlas["sources"]["excluded_polities"] == [{
+        "name": "Republic of Genoa", "period": [1440, 1449],
+        "note": "outside the two-country playable slice; not reassigned"}]
+    assert set(atlas["continents"]) == {"europe", "asia"}
+    assert set(atlas["sources"]["git_blobs"]) == {
+        "cliopatria-v0.2.2.zip", "ne_10m_admin_1_states_provinces.geojson",
+        "ne_10m_geography_marine_polys.geojson", "ne_10m_land.geojson"}
+    country_sources = {c["id"]: c["source_polity"] for c in scenario["countries"]}
+    owners = {p["id"]: p for p in scenario["provinces"]}
+    shapes = {}
+    overview_shapes = {}
+    for cell in atlas["provinces"]:
+        cell_id = cell["id"]
+        assert cell_id not in shapes and cell_id in owners
+        assert len(cell["parts"]) == len(cell["overview_parts"]) == 1
+        high, low = Polygon(cell["parts"][0]), Polygon(cell["overview_parts"][0])
+        assert high.is_valid and low.is_valid and high.area > 0 and low.area > 0
+        assert high.contains(Point(cell["anchor"]))
+        assert abs(high.area - low.area) / high.area < 0.02
+        assert cell["continent"] in atlas["continents"]
+        assert cell["source"]["period"][0] <= 1444 <= cell["source"]["period"][1]
+        assert cell["source"]["political_name"] == country_sources[owners[cell_id]["owner"]]
+        assert owners[cell_id]["administrative_status"] == "modern_reference_cell_not_1444_province"
+        assert owners[cell_id]["source_cell"] == cell_id
+        assert len(cities["provinces"][cell_id]) == 2
+        shapes[cell_id], overview_shapes[cell_id] = high, low
+    assert set(shapes) == set(owners)
+    assert coverage_is_valid(list(shapes.values()))
+    assert coverage_is_valid(list(overview_shapes.values()))
+
+    # Recompute *all* projected polygon pair adjacencies; do not trust a
+    # hand-authored graph or only compare route JSON to atlas JSON.
+    computed = {}
+    for (a, ga), (b, gb) in combinations(shapes.items(), 2):
+        assert ga.intersection(gb).area < 1e-5, f"Overlapping cells: {a}, {b}"
+        shared = ga.boundary.intersection(gb.boundary).length
+        if shared > 1.0:  # 0.005 degrees at 200px/degree
+            computed[frozenset((a, b))] = shared
+            ca = next(e["continent"] for e in atlas["provinces"] if e["id"] == a)
+            cb = next(e["continent"] for e in atlas["provinces"] if e["id"] == b)
+            assert ca == cb, f"Cross-water land edge: {a}, {b}"
+    declared = {frozenset((e["a"], e["b"])) for e in atlas["land_edges"]}
+    routes = {frozenset(pair) for pair in scenario["land_routes"]}
+    frontiers = {frozenset((e["a"], e["b"])) for e in atlas["frontiers"]}
+    assert len(computed) == len(declared) == len(routes) == len(frontiers) == 10
+    assert declared == routes == frontiers == set(computed), "Graph must equal independently computed geometry"
+    zones = {zone["id"] for zone in atlas["sea_zones"]}
+    assert len(zones) == 5
+    for link in atlas["sea_links"]:
+        assert link["zone"] in zones and not link["navigable"]
+        assert frozenset((link["a"], link["b"])) not in declared
+        assert shapes[link["a"]].intersection(shapes[link["b"]]).area == 0
+    assert frozenset(("istanbul_byz", "istanbul_as_ot")) not in declared
+    assert frozenset(("canakkale_eu_ot", "canakkale_as_ot")) not in declared
+    # A real-world city marker lies outside the coarse dated political
+    # coverage; the hole is not painted with invented political ownership.
+    missing_city = Point((28.9784 - 25) * 200, (42.5 - 41.0082) * 200)
+    assert all(not geometry.covers(missing_city) for geometry in shapes.values())
+    print("HISTORICAL ATLAS TOPOLOGY: PASS (11 cells, 10 geometric land edges, 3 distinct sea links)")
+
+
+if __name__ == "__main__":
+    main()

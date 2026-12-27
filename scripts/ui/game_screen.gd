@@ -75,6 +75,7 @@ var _city_panel: CityPanel
 var _context_dock: ContextDock
 var _map_mode_button: Button
 var _status_label: Label
+var _event_overlay: EventPanel
 var _speed_buttons: Dictionary = {}
 var _status_timer: Timer
 
@@ -98,6 +99,7 @@ func _ready() -> void:
     _build_strategy_panel()
     _build_context_dock()
     _build_time_bar()
+    _build_event_panel()
     _status_timer = Timer.new()
     _status_timer.one_shot = true
     _status_timer.wait_time = 3.0
@@ -110,6 +112,7 @@ func _ready() -> void:
     world.military_event.connect(_on_military_event)
     world.war_event.connect(_on_war_event)
     world.strategy_event.connect(_on_strategy_event)
+    world.events.offered.connect(_on_event_offered)
     _map.province_selected.connect(_on_province_selected)
     _map.province_hovered.connect(_on_province_hovered)
     _map.city_selected.connect(_on_city_selected)
@@ -123,6 +126,8 @@ func _ready() -> void:
     _set_speed(0)
     if world.active_capital(world.player_country_id) == "":
         _show_status("Devletin topraksız kaldı. Ana menüden yeni sefer başlatabilirsin.")
+    if world.events.pending_id != "":
+        _show_event()
 
 
 func _process(delta: float) -> void:
@@ -133,10 +138,15 @@ func _process(delta: float) -> void:
     _day_fraction -= float(days)
     for i in range(days):
         world.advance_day()
+        if world.events.pending_id != "":
+            _day_fraction = 0.0
+            break  # Do not skip over an unresolved player decision at 5x speed.
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
     if not (event is InputEventKey) or not event.pressed or event.echo:
+        return
+    if _event_overlay != null and _event_overlay.visible:
         return
     match event.keycode:
         KEY_SPACE:
@@ -203,7 +213,13 @@ func _build_top_bar() -> void:
     identity.custom_minimum_size.x = 126
     identity.add_theme_constant_override("separation", 0)
     row.add_child(identity)
-    identity.add_child(UIStyle.label("1444  /  BATI AVRASYA", 10, UIStyle.GOLD_SOFT))
+    identity.add_child(
+        UIStyle.label(
+            "1444 / BOĞAZLAR" if int(world.scenario.get("schema_version", 1)) == 2 else "1444  /  BATI AVRASYA",
+            10,
+            UIStyle.GOLD_SOFT
+        )
+    )
     _country_title = UIStyle.label("", 18, UIStyle.TEXT, true)
     _country_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     identity.add_child(_country_title)
@@ -216,12 +232,12 @@ func _build_top_bar() -> void:
     var expand := Control.new()
     expand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     row.add_child(expand)
-    _date_label = _top_metric(row, "TARİH", 110)
-    _treasury_label = _top_metric(row, "HAZİNE", 85)
-    _top_income = _top_metric(row, "GELİR / AY", 76, UIStyle.MINT)
-    _top_expenses = _top_metric(row, "GİDER / AY", 76, UIStyle.RED)
-    _population_label = _top_metric(row, "NÜFUS", 86)
-    _knowledge_label = _top_metric(row, "BİLGİ", 78, UIStyle.GOLD)
+    _date_label = UIStyle.top_metric(row, "TARİH", 110)
+    _treasury_label = UIStyle.top_metric(row, "HAZİNE", 85)
+    _top_income = UIStyle.top_metric(row, "GELİR / AY", 76, UIStyle.MINT)
+    _top_expenses = UIStyle.top_metric(row, "GİDER / AY", 76, UIStyle.RED)
+    _population_label = UIStyle.top_metric(row, "NÜFUS", 86)
+    _knowledge_label = UIStyle.top_metric(row, "BİLGİ", 78, UIStyle.GOLD)
     _knowledge_label.tooltip_text = "Biriken bilgi puanı. Araştırmayı DİVAN'dan yönet."
     var controls := Control.new()
     controls.custom_minimum_size.x = 7
@@ -242,19 +258,6 @@ func _build_top_bar() -> void:
     menu.add_theme_font_size_override("font_size", 12)
     menu.pressed.connect(_go_to_menu)
     row.add_child(menu)
-
-
-func _top_metric(row: HBoxContainer, title: String, width: float, tint: Color = UIStyle.TEXT) -> Label:
-    var column := VBoxContainer.new()
-    column.custom_minimum_size.x = width
-    column.alignment = BoxContainer.ALIGNMENT_CENTER
-    column.add_theme_constant_override("separation", 2)
-    row.add_child(column)
-    column.add_child(UIStyle.label(title, 11, UIStyle.MUTED))
-    var value: Label = UIStyle.label("—", 16, tint)
-    value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-    column.add_child(value)
-    return value
 
 
 func _build_country_panel() -> void:
@@ -377,6 +380,37 @@ func _build_time_bar() -> void:
     plus.tooltip_text = "Haritaya yakınlaş"
     plus.pressed.connect(func() -> void: _map.zoom_at_cursor(1.2, _map.size * 0.5))
     row.add_child(plus)
+
+
+func _build_event_panel() -> void:
+    if int(world.scenario.get("schema_version", 1)) != 2:
+        return
+    _event_overlay = EventPanel.new()
+    _event_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    _event_overlay.visible = false
+    _event_overlay.option_chosen.connect(_choose_event)
+    add_child(_event_overlay)
+
+
+func _on_event_offered(_event_id: String) -> void:
+    _set_speed(0)
+    _show_event()
+
+
+func _show_event() -> void:
+    var pending: Dictionary = world.events.pending()
+    if _event_overlay == null or pending.is_empty():
+        return
+    _event_overlay.show_event(pending)
+    _show_status("Karar bekleniyor: %s. Bu kurgusal bir simülasyon seçeneğidir." % pending["title"])
+
+
+func _choose_event(option_id: String) -> void:
+    if not world.events.choose(world, option_id):
+        _show_status("Karar uygulanamadı: durum değişmiş olabilir. Diğer seçeneği deneyin.")
+        return
+    _event_overlay.visible = false
+    _show_status("Karar uygulandı; değişiklikler bütçe, eyalet ve diplomaside görülebilir.")
 
 
 func _build_military_panel() -> void:
@@ -560,6 +594,7 @@ func _refresh_province() -> void:
             else ""
         )
     )
+    _province_card.show_source_metadata(world, selected_province_id)
     var local: Dictionary = world.strategy.province_income_estimate(world, selected_province_id)
     _province_income.text = "+%.1f vergi  ·  +%.1f ticaret / ay" % [local["tax"], local["trade"]]
     _province_population.text = UIStyle.format_number(int(province["population"]))
@@ -948,7 +983,11 @@ func _show_status(message: String) -> void:
 
 func _clear_status() -> void:
     if _status_label != null:
-        _status_label.text = "Haritayı sürükle · noktaya tıkla: şehir · F: divan · M: huzur · BOŞLUK: duraklat"
+        _status_label.text = (
+            "KAYNAK DİLİMİ · Dönemsel yayılım / modern hücre · sınır ve nüfus yaklaşık; deniz kara yolu değil"
+            if int(world.scenario.get("schema_version", 1)) == 2
+            else "Haritayı sürükle · noktaya tıkla: şehir · F: divan · M: huzur · BOŞLUK: duraklat"
+        )
         _status_label.tooltip_text = _status_label.text
 
 

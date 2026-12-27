@@ -31,6 +31,7 @@ cp -- "$root/assets/licenses/godot/COPYRIGHT.txt" "$stage/Licenses/Godot-COPYRIG
 cp -- "$root/assets/fonts/Cinzel-OFL.txt" "$stage/Licenses/Cinzel-OFL.txt"
 cp -- "$root/assets/fonts/Manrope-OFL.txt" "$stage/Licenses/Manrope-OFL.txt"
 cp -- "$root/tools/source/README.md" "$stage/Licenses/Map-sources.md"
+cp -- "$root/tools/historical/README.md" "$stage/Licenses/Historical-map-sources.md"
 python3 - "$root" "$stage" <<'PY'
 from pathlib import Path
 import sys

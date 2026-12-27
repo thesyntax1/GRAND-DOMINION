@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "events": [
+    {
+      "id": "strait_supply_example",
+      "title": "Kurgusal karar · Boğaz tedariki",
+      "description": "Bu bir 1444 tarihsel olay iddiası değil, ekonomi ve devlet kararlarını sınayan alternatif simülasyondur. Kıyıdaki tedarik zincirini desteklemek ister misin?",
+      "kind": "alternative_simulation",
+      "date": {"year": 1444, "month": 11, "day": 13},
+      "conditions": [
+        {"type": "player_is", "country": "ottomans"},
+        {"type": "owner_is", "province": "tekirdag_ot", "country": "ottomans"},
+        {"type": "treasury_at_least", "country": "ottomans", "amount": 20}
+      ],
+      "options": [
+        {"id": "fund", "title": "20 duka harca · üretimi artır", "effects": [
+          {"type": "treasury_delta", "country": "ottomans", "amount": -20},
+          {"type": "production_delta", "province": "tekirdag_ot", "amount": 2},
+          {"type": "stability_delta", "country": "ottomans", "amount": 1}
+        ]},
+        {"id": "decline", "title": "Kaynakları koru", "effects": []}
+      ]
+    },
+    {
+      "id": "thracian_treaty_example",
+      "title": "Kurgusal karar · Trakya anlaşması",
+      "description": "Bu tamamen varsayımsal bir diplomasi denemesidir; gerçek 1444 sınır değişikliği veya antlaşması değildir. Osmanlı kontrolündeki referans hücrenin barışçı devri için teklif yapabilirsin.",
+      "kind": "alternative_simulation",
+      "date": {"year": 1444, "month": 11, "day": 20},
+      "conditions": [
+        {"type": "player_is", "country": "byzantium"},
+        {"type": "owner_is", "province": "istanbul_eu_ot", "country": "ottomans"},
+        {"type": "treasury_at_least", "country": "byzantium", "amount": 10}
+      ],
+      "options": [
+        {"id": "offer", "title": "10 duka öner · bölgeyi devral", "effects": [
+          {"type": "treasury_delta", "country": "byzantium", "amount": -10},
+          {"type": "transfer_province", "province": "istanbul_eu_ot", "from": "ottomans", "to": "byzantium"},
+          {"type": "relation_delta", "a": "ottomans", "b": "byzantium", "amount": -10}
+        ]},
+        {"id": "decline", "title": "Değişiklik yapma", "effects": []}
+      ]
+    }
+  ]
+}

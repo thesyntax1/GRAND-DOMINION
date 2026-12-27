@@ -22,6 +22,7 @@ const TERRAIN_TRAVEL := {"plains": 1, "coast": 2, "urban": 2, "hills": 3, "fores
 
 var scenario: Dictionary = {}
 var atlas: Dictionary = {}
+var atlas_by_id: Dictionary = {}  # precomputed static lookup; never written into a save
 var countries: Dictionary = {}
 var provinces: Dictionary = {}
 var routes: Dictionary = {}  # province_id -> {neighbor_id: "land" | "strait"}
@@ -29,6 +30,7 @@ var armies: Dictionary = {}  # aN -> {owner, province, soldiers, destination, da
 var diplomacy: WarDirector = WarDirector.new()
 var strategy: StrategyDirector = StrategyDirector.new()
 var cities: CityDirector = CityDirector.new()
+var events: EventDirector = EventDirector.new()
 var next_army_id: int = 1
 var country_order: Array[String] = []
 var province_order: Array[String] = []
@@ -41,16 +43,53 @@ var last_monthly_report: Dictionary = {}
 var last_military_report: Dictionary = {}
 
 
-func load_campaign() -> bool:
-    var source: Dictionary = _read_json(SCENARIO_PATH)
-    if source.is_empty() or int(source.get("schema_version", 0)) != 1:
+func load_campaign(scenario_path: String = SCENARIO_PATH) -> bool:
+    # Only a closed registry may supply scenario paths; a save file cannot
+    # redirect the loader to an arbitrary res:// or user:// JSON resource.
+    if scenario_path not in ScenarioCatalog.SCENARIOS.values():
+        return false
+    var source: Dictionary = _read_json(scenario_path)
+    var schema: int = int(source.get("schema_version", 0))
+    if schema not in [1, 2] or ScenarioCatalog.path_for(str(source.get("id", ""))) != scenario_path:
         return false
     var map_source: Dictionary = _read_json(str(source.get("map", "")))
-    if map_source.is_empty() or int(map_source.get("schema_version", 0)) != 1:
+    if map_source.is_empty() or int(map_source.get("schema_version", 0)) != schema:
+        return false
+    if (
+        schema == 2
+        and (not ScenarioValidator.valid_bounds(map_source) or not ScenarioValidator.valid_start_date(source))
+    ):
         return false
 
     scenario = source
     atlas = map_source
+    if not _load_entities(source) or not _load_geometry(source, schema):
+        return false
+
+    var start: Dictionary = source.get("start_date", {})
+    year = int(start.get("year", 1444))
+    month = int(start.get("month", 1))
+    day = int(start.get("day", 1))
+    elapsed_days = 0
+    last_monthly_report.clear()
+    last_military_report.clear()
+    player_country_id = country_order[0]
+    diplomacy.wars.clear()
+    diplomacy.truces.clear()
+    strategy.seed(self)
+    if schema == 2:
+        for relation in source["starting_relations"]:
+            strategy.relations[WarDirector.pair_key(relation["a"], relation["b"])] = int(relation["value"])
+    _seed_armies()
+    if schema == 2:
+        if not events.load_catalog(self, _read_json(str(source.get("events", "")))):
+            return false
+    else:
+        events.load_catalog(self, {"schema_version": 1, "events": []})
+    return true
+
+
+func _load_entities(source: Dictionary) -> bool:
     countries.clear()
     provinces.clear()
     country_order.clear()
@@ -77,27 +116,30 @@ func load_campaign() -> bool:
         var capital: String = str(countries[country_id].get("capital", ""))
         if not provinces.has(capital) or provinces[capital]["owner"] != country_id:
             return false
+    return true
+
+
+func _load_geometry(source: Dictionary, schema: int) -> bool:
+    atlas_by_id.clear()
+    var geometry_ids: Dictionary = {}
     for geometry in atlas["provinces"]:
-        if not provinces.has(str(geometry.get("id", ""))):
+        if not (geometry is Dictionary) or not provinces.has(str(geometry.get("id", ""))):
             return false
+        var geometry_id: String = str(geometry["id"])
+        if geometry_ids.has(geometry_id):
+            return false
+        geometry_ids[geometry_id] = true
+        atlas_by_id[geometry_id] = geometry
+        if schema == 2 and not ScenarioValidator.valid_source_cell(self, geometry, provinces[geometry_id]):
+            return false
+    if schema == 2 and not ScenarioValidator.valid_starting_metadata(self, source):
+        return false
     if not _load_routes(source):
         return false
     var city_source: Dictionary = _read_json(str(source.get("cities", "")))
     if city_source.is_empty() or not cities.load_catalog(self, city_source):
         return false
 
-    var start: Dictionary = source.get("start_date", {})
-    year = int(start.get("year", 1444))
-    month = int(start.get("month", 1))
-    day = int(start.get("day", 1))
-    elapsed_days = 0
-    last_monthly_report.clear()
-    last_military_report.clear()
-    player_country_id = country_order[0]
-    diplomacy.wars.clear()
-    diplomacy.truces.clear()
-    strategy.seed(self)
-    _seed_armies()
     return true
 
 
@@ -119,6 +161,8 @@ func _load_routes(source: Dictionary) -> bool:
                 return false
             routes[a][b] = route_kind
             routes[b][a] = route_kind
+    if int(source["schema_version"]) == 2:
+        return ScenarioValidator.valid_route_graph(self, source)
     for id in province_order:
         if routes[id].is_empty():
             return false
@@ -128,6 +172,10 @@ func _load_routes(source: Dictionary) -> bool:
 func _seed_armies() -> void:
     armies.clear()
     next_army_id = 1
+    if int(scenario.get("schema_version", 1)) == 2:
+        for entry in scenario["starting_armies"]:
+            _create_army(entry["country"], entry["province"], int(entry["soldiers"]))
+        return
     for country_id in country_order:
         var capital: String = active_capital(country_id)
         if capital == "":
@@ -455,6 +503,7 @@ func advance_day() -> void:
     diplomacy.expire_truces(self)
     strategy.expire_pacts(self)
     diplomacy.run_weekly_ai(self)
+    events.day_tick(self)
     day_advanced.emit()
 
 
@@ -661,6 +710,8 @@ func to_save_data() -> Dictionary:
             "revolt_until": int(province["revolt_until"]),
             "fort": int(province["fort"])
         }
+        if int(scenario.get("schema_version", 1)) == 2:
+            province_changes[id]["production"] = int(province["production"])
     for id in armies:
         var army: Dictionary = armies[id]
         army_changes[id] = {
@@ -670,7 +721,7 @@ func to_save_data() -> Dictionary:
             "destination": str(army["destination"]),
             "days_left": int(army["days_left"])
         }
-    return {
+    var data: Dictionary = {
         "save_version": SAVE_VERSION,
         "scenario_id": scenario["id"],
         "player_country_id": player_country_id,
@@ -686,6 +737,9 @@ func to_save_data() -> Dictionary:
         "trade_pacts": strategy.trade_pacts.duplicate(true),
         "gift_cooldowns": strategy.gift_cooldowns.duplicate(true),
     }
+    if int(scenario.get("schema_version", 1)) == 2:
+        data["event_state"] = events.save_data()
+    return data
 
 
 func apply_save_data(data: Dictionary) -> bool:
@@ -693,7 +747,11 @@ func apply_save_data(data: Dictionary) -> bool:
     if not _valid_int(raw_version, 1, SAVE_VERSION):
         return false
     var version: int = int(raw_version)
-    if str(data.get("scenario_id", "")) != str(scenario.get("id", "")):
+    var source_based: bool = int(scenario.get("schema_version", 1)) == 2
+    if (
+        str(data.get("scenario_id", "")) != str(scenario.get("id", ""))
+        or (source_based and (version != 5 or not events.validate_save(data.get("event_state", null))))
+    ):
         return false
     var saved_countries: Variant = data.get("countries", null)
     var saved_provinces: Variant = data.get("provinces", null)
@@ -734,6 +792,7 @@ func apply_save_data(data: Dictionary) -> bool:
             not countries.has(str(change.get("owner", "")))
             or not _valid_int(change.get("population", null), 0, 1000000000)
             or not _valid_int(change.get("infrastructure", null), 0, 5)
+            or (source_based and not _valid_int(change.get("production", null), 1, 100))
             or (version >= 4 and not strategy.validate_province(change, elapsed))
         ):
             return false
@@ -770,6 +829,8 @@ func apply_save_data(data: Dictionary) -> bool:
     for id in province_order:
         for field in ["owner", "population", "infrastructure"]:
             provinces[id][field] = saved_provinces[id][field]
+        if source_based:
+            provinces[id]["production"] = saved_provinces[id]["production"]
     strategy.seed(self)
     if version >= 4:
         for id in country_order:
@@ -810,6 +871,8 @@ func apply_save_data(data: Dictionary) -> bool:
             diplomacy.migrate_legacy_orders(self)
         else:
             diplomacy.restore(saved_wars, saved_truces)
+    if source_based:
+        events.restore(data["event_state"])
     values_changed.emit()
     return true
 

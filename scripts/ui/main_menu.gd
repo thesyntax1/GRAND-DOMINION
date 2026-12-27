@@ -3,6 +3,7 @@ extends Control
 
 signal campaign_requested(country_id: String)
 signal continue_requested
+signal scenario_requested(scenario_id: String)
 
 var preview_state: WorldState
 var status_message: String = ""
@@ -10,10 +11,12 @@ var status_message: String = ""
 var _map: MapCanvas
 var _selected_country_id: String = ""
 var _country_option: OptionButton
+var _scenario_option: OptionButton
 var _country_name: Label
 var _country_info: Label
 var _country_color: ColorRect
 var _continue_button: Button
+var _play_button: Button
 var _status: Label
 
 
@@ -101,9 +104,39 @@ func _build_left_panel() -> void:
     column.add_child(filler)
     column.add_child(UIStyle.divider())
     column.add_child(UIStyle.spacer(5))
-    column.add_child(UIStyle.label("23 DEVLET   /   50 EYALET   /   100 YERLEŞİM", 12, UIStyle.GOLD))
+    var source_based: bool = int(preview_state.scenario.get("schema_version", 1)) == 2
+    var counts: String = (
+        "%d DEVLET   /   %d REFERANS HÜCRESİ   /   %d TEMSİLİ YERLEŞİM"
+        if source_based
+        else "23 DEVLET   /   50 EYALET   /   100 YERLEŞİM"
+    )
+    column.add_child(
+        UIStyle.label(
+            (
+                (
+                    counts
+                    % [
+                        preview_state.countries.size(),
+                        preview_state.provinces.size(),
+                        preview_state.cities.cities.size()
+                    ]
+                )
+                if source_based
+                else counts
+            ),
+            12,
+            UIStyle.GOLD
+        )
+    )
     var scope: Label = UIStyle.label(
-        "Bu bölgesel dilimde eyalet sınırları ve kent nüfusları şematiktir; 1444 tarihsel sayımı değildir.",
+        (
+            (
+                "Kaynak dilimi: dönemsel Cliopatria yayılımı + bugünkü Natural Earth hücreleri. "
+                + "Boşluklar atanmadı; 1444 idari sınırları ve nüfus sayımı değildir. CC BY 4.0."
+            )
+            if source_based
+            else "Bu bölgesel dilimde eyalet sınırları ve kent nüfusları şematiktir; 1444 tarihsel sayımı değildir."
+        ),
         12,
         UIStyle.MUTED
     )
@@ -124,12 +157,22 @@ func _build_country_panel() -> void:
     add_child(card)
 
     var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 10)
+    column.add_theme_constant_override("separation", 8)
     card.add_child(column)
     column.add_child(UIStyle.label("SEFER HAZIRLIĞI", 11, UIStyle.GOLD))
     column.add_child(UIStyle.label("Devletini seç", 25, UIStyle.TEXT, true))
-    column.add_child(UIStyle.label("1444  /  BATI AVRASYA", 11, UIStyle.MUTED))
-    column.add_child(UIStyle.spacer(4))
+    column.add_child(UIStyle.label(str(preview_state.scenario["title"]).to_upper(), 11, UIStyle.MUTED))
+    _scenario_option = OptionButton.new()
+    UIStyle.style_button(_scenario_option)
+    _scenario_option.custom_minimum_size = Vector2(0, 38)
+    _scenario_option.tooltip_text = "Varsayılan şematik sefer veya kaynaklı Boğazlar denemesi. Kayıtlar ayrıdır."
+    for id in ScenarioCatalog.ids():
+        _scenario_option.add_item(
+            "Batı Avrasya · şematik" if id == ScenarioCatalog.DEFAULT_ID else "Boğazlar · kaynak dilimi"
+        )
+    _scenario_option.select(ScenarioCatalog.ids().find(str(preview_state.scenario["id"])))
+    _scenario_option.item_selected.connect(_on_scenario_selected)
+    column.add_child(_scenario_option)
 
     _country_option = OptionButton.new()
     UIStyle.style_button(_country_option)
@@ -160,12 +203,12 @@ func _build_country_panel() -> void:
     _country_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     profile_column.add_child(_country_info)
 
-    var play: Button = UIStyle.button("SEFERE BAŞLA  →", true)
-    play.custom_minimum_size = Vector2(0, 48)
-    play.pressed.connect(func() -> void: campaign_requested.emit(_selected_country_id))
-    column.add_child(play)
+    _play_button = UIStyle.button("SEFERE BAŞLA  →", true)
+    _play_button.custom_minimum_size = Vector2(0, 48)
+    _play_button.pressed.connect(func() -> void: campaign_requested.emit(_selected_country_id))
+    column.add_child(_play_button)
     _continue_button = UIStyle.button("KAYDI SÜRDÜR")
-    _continue_button.disabled = not SaveManager.has_save()
+    _continue_button.disabled = not SaveManager.has_save(SaveManager.slot_path(str(preview_state.scenario["id"])))
     _continue_button.pressed.connect(func() -> void: continue_requested.emit())
     column.add_child(_continue_button)
     var exit: Button = UIStyle.button("ÇIKIŞ")
@@ -176,6 +219,12 @@ func _build_country_panel() -> void:
     _status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     _status.text = status_message if status_message != "" else "Seçtiğin devletin toprakları haritada vurgulanır."
     column.add_child(_status)
+
+
+func _on_scenario_selected(index: int) -> void:
+    var id: String = ScenarioCatalog.ids()[index]
+    if id != str(preview_state.scenario["id"]):
+        scenario_requested.emit(id)
 
 
 func _on_country_selected(index: int) -> void:

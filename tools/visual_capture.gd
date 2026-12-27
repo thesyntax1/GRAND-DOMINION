@@ -16,7 +16,19 @@ func _initialize() -> void:
 func _capture() -> void:
     var args: PackedStringArray = OS.get_cmdline_user_args()
     var view: String = args[0] if not args.is_empty() else "game"
-    if view not in ["game", "city", "menu", "economy"]:
+    if (
+        view
+        not in [
+            "game",
+            "city",
+            "menu",
+            "economy",
+            "historical-game",
+            "historical-city",
+            "historical-menu",
+            "historical-event"
+        ]
+    ):
         push_error("Unknown visual snapshot: " + view)
         quit(1)
         return
@@ -37,23 +49,29 @@ func _capture() -> void:
         # honest without resampling or padding the rendered frame.
         root.content_scale_size = requested
 
+    var source_based: bool = view.begins_with("historical-")
+    var scenario_id: String = ScenarioCatalog.MARMARA_ID if source_based else ScenarioCatalog.DEFAULT_ID
     var state := WorldState.new()
-    if not state.load_campaign() or not state.choose_country("ottomans"):
-        push_error("The 1444 campaign could not be opened for the screenshot.")
+    if not state.load_campaign(ScenarioCatalog.path_for(scenario_id)) or not state.choose_country("ottomans"):
+        push_error("The requested campaign could not be opened for the screenshot.")
         quit(1)
         return
+    if view == "historical-event":
+        state.advance_days(2)  # The explicitly fictional supply decision is pending.
 
-    if view == "menu":
+    if view in ["menu", "historical-menu"]:
         var menu: MainMenu = MENU.instantiate() as MainMenu
         menu.configure(state)
         root.add_child(menu)
+        if view == "historical-menu":
+            menu._on_country_selected(1)
     else:
         var screen: GameScreen = GAME.instantiate() as GameScreen
         screen.configure(state)
         root.add_child(screen)
         await process_frame
         await process_frame
-        if view == "city":
+        if view in ["city", "historical-city"]:
             screen._context_dock.select("cities")
         elif view == "economy":
             screen._context_dock.select("economy")

@@ -1,15 +1,29 @@
 class_name SaveManager
 extends RefCounted
-## One manual/continue slot for the foundation build. Static atlas geometry is never saved.
+## Separate manual/continue slots per whitelisted scenario. The legacy v5
+## 1444 slot path and its backup remain unchanged; atlas geometry is never saved.
 
 const SLOT_PATH := "user://saves/campaign_1.json"
+const MARMARA_SLOT_PATH := "user://saves/marmara_source_1444.json"
+
+
+static func slot_path(scenario_id: String) -> String:
+    if scenario_id == ScenarioCatalog.DEFAULT_ID:
+        return SLOT_PATH
+    if scenario_id == ScenarioCatalog.MARMARA_ID:
+        return MARMARA_SLOT_PATH
+    return ""
 
 
 static func has_save(path: String = SLOT_PATH) -> bool:
     return FileAccess.file_exists(path) or FileAccess.file_exists(_backup_path(path))
 
 
-static func save_campaign(state: WorldState, path: String = SLOT_PATH) -> bool:
+static func save_campaign(state: WorldState, path: String = "") -> bool:
+    if path == "":
+        path = slot_path(str(state.scenario.get("id", "")))
+    if path == "":
+        return false
     var final_path: String = ProjectSettings.globalize_path(path)
     var backup_path: String = ProjectSettings.globalize_path(_backup_path(path))
     var temporary_path: String = final_path + ".tmp"
@@ -57,8 +71,11 @@ static func _load_candidate(path: String) -> WorldState:
     var decoder := JSON.new()
     if decoder.parse(FileAccess.get_file_as_string(path)) != OK or not (decoder.data is Dictionary):
         return null
+    var scenario_path: String = ScenarioCatalog.path_for(str(decoder.data.get("scenario_id", "")))
+    if scenario_path == "":
+        return null
     var state: WorldState = WorldState.new()
-    if state.load_campaign() and state.apply_save_data(decoder.data):
+    if state.load_campaign(scenario_path) and state.apply_save_data(decoder.data):
         return state
     return null
 

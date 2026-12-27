@@ -2,11 +2,13 @@
 
 **Shape History. Rule the World.**
 
-Godot 4.8 / GDScript ile geliştirilen, veri odaklı 2D strateji oyunu. Bu depoda **1444 Batı Avrasya seferi** oynanabilir; [tasarım ve gerçek sınırlar](docs/GDD.md) ayrıca belgelenir. 23 devlet, 50 eyalet ve eyalet içindeki 100 adlandırılmış yerleşim vardır. Sınırlar, nüfus payları ve değerler **şematiktir**; tarihsel doğruluk veya binlerce eyalet iddiası taşımaz.
+Godot 4.8 / GDScript ile geliştirilen, veri odaklı 2D strateji oyunu. **Varsayılan 1444 Batı Avrasya seferi** 23 devlet, 50 şematik eyalet ve 100 temsili yerleşimle korunur. Sefer seçicisinde ayrıca **11 referans hücreli, kaynaklı ama tarihsel kesinlik iddiası taşımayan Boğazlar dilimi** vardır. [Historical World Foundation mimarisi, kaynakları ve sınırları](docs/HISTORICAL-WORLD-FOUNDATION.md) ile [tasarım](docs/GDD.md) ayrıntıları açıklar. Her iki seferde sayısal oyun değerleri tarihsel nüfus sayımı değildir; bu bir tamamlanmış dünya haritası değildir.
 
 [![Godot'tan alınmış yeni 1280×720 sefer ekranı](docs/screenshots/after-game-1280.png)](docs/VISUAL-REDESIGN.md)
 
 [Önce/sonra görselleri, değişen dosyalar ve doğrulama sınırları](docs/VISUAL-REDESIGN.md) · [1366×768 ekonomi ekranı](docs/screenshots/after-economy-1366.png)
+
+**Yeni kaynak dilimi:** menüdeki senaryo seçicisinden *Boğazlar · kaynak dilimi* seç. Yalnız Osmanlı/Bizans'ın 1444'ü kapsayan **yaklaşık dönemsel** Cliopatria poligonları, modern Natural Earth kıyı/ADM1 hücreleriyle kesiştirilmiştir; örnek olaylar açıkça **kurgusal alternatif simülasyon** olarak işaretlidir. Kaynak boşluğu bilerek sahipsizdir; boğaz otomatik kara yolu değildir. Bu veri **Seshat Global History Databank / Cliopatria contributors, v0.2.2, CC BY 4.0** kaynaklı kesilmiş/sadeleştirilmiş türevdir ([kaynak](https://github.com/Seshat-Global-History-Databank/cliopatria), [lisans](https://creativecommons.org/licenses/by/4.0/), [türetme ve sınırlar](tools/historical/README.md)); modern Natural Earth Vector kamu malıdır. Kayıtlar varsayılan seferinkinden ayrı tutulur.
 
 ## Oynanabilir sistemler
 
@@ -19,7 +21,7 @@ Godot 4.8 / GDScript ile geliştirilen, veri odaklı 2D strateji oyunu. Bu depod
 - **Barış zamanı AI'ı:** Oyuncu dışındaki devletler aylık araştırma, vergi, yardım, politika, altyapı; uygun hazine ve koşullarda kent pazarı/sınır kalesi kararları alır. Komşu AI devletler ilişkilerini geliştirip karşılıklı ücret ödeyerek ticaret kurabilir. AI **kendiliğinden savaş ilan etmez** ve oyuncuyla kendiliğinden elçi/ticaret görüşmesi başlatmaz.
 - **Kayıt:** `KAYDET` / `Kaydı Sürdür` tarih, ordular, savaşlar, eyalet huzuru/kaleleri, şehir nüfusu/pazarları, araştırma, politika, ilişkiler ve anlaşmaları saklar. Önceki sağlam kayıt yedek tutulur. v1–v4 kayıtları v5'e yükseltilerek açılır; bozuk kayıt kısmen uygulanmaz.
 
-**Dürüst sınır:** Bu bir bölgesel **strateji dilimi**, tüm dönemlerin/tüm dünyanın bitmiş oyunu değildir. Kuşatma ve abluka, donanma/açık deniz, birlik türleri, ittifak/vasallık, pazarlıklı barış ve toprak iadesi, kaynak/iş gücü piyasası, tarihsel doğruluk ve kapsamlı olay ağacı henüz yok. Barış teklifi 14 gün sonra otomatik kabul edilir. Yerel ayaklanma şimdilik bağımsız devlet/ordu kurmaz. Boğazlar gemi simülasyonu değildir. 30 FPS ve 1 GB altı RAM bir **hedef**; gerçek düşük donanımlı Windows PC'de henüz ölçülmedi.
+**Dürüst sınır:** Varsayılan seferdeki 72 kara/üç boğaz rotası **şematik atlas** içindir; kaynaklı Boğazlar diliminde 10 geometrik kara komşuluğu ve ayrı, **geçilemeyen** üç deniz bağlantısı vardır. Bu bir bölgesel **strateji dilimi**, tüm dönemlerin/tüm dünyanın bitmiş oyunu değildir. Kuşatma ve abluka, donanma/açık deniz, birlik türleri, ittifak/vasallık, pazarlıklı barış ve toprak iadesi, kaynak/iş gücü piyasası, tarihsel doğruluk ve kapsamlı olay ağacı henüz yok. Barış teklifi 14 gün sonra otomatik kabul edilir. Yerel ayaklanma şimdilik bağımsız devlet/ordu kurmaz. Boğazlar gemi simülasyonu değildir. 30 FPS ve 1 GB altı RAM bir **hedef**; gerçek düşük donanımlı Windows PC'de henüz ölçülmedi.
 
 ## Nasıl oynanır?
 
@@ -32,7 +34,7 @@ Godot 4.8 / GDScript ile geliştirilen, veri odaklı 2D strateji oyunu. Bu depod
 
 **[Tek tıkla Windows 64-bit başlatıcı paketi](downloads/GRAND-DOMINION-win64-launcher.zip):** ZIP'i tamamen bir klasöre çıkarıp `KUR-VE-OYNA.cmd` dosyasına çift tıkla. İlk çalıştırmada resmî Godot 4.8 Windows çalıştırıcısı (~70 MB) sabit SHA-256 ile **doğrulanarak** indirilir; sonraki çalıştırmalarda `OYNA.cmd` internetsiz çalışır. Yönetici izni veya ayrıca Godot kurulumu gerekmez. [Paketin SHA-256 özeti](downloads/GRAND-DOMINION-win64-launcher.zip.sha256) ve [kılavuz](docs/WINDOWS.md) burada. Bu yol, hafif oyun export EXE'sinden farklı olarak resmî editör EXE'sini kullanır.
 
-**Tamamen çevrimdışı EXE + PCK:** GitHub Actions → `Windows portable package` → başarılı çalışma → `GRAND-DOMINION-windows-x64` artifact'ı. Depodaki `scripts/build-windows.ps1`, Windows üzerinde Godot 4.8 editörünü ve export şablonlarını SHA-256 ile doğrular, **beş** başsız test paketini çalıştırır, Windows oyununu dışa aktarır ve çalıştırıp ZIP/özet üretir. Actions artifact'ı varsa oyun için ek indirme gerekmez. Başsız test ve açılış **gerçek Windows donanımında FPS/RAM ölçümü değildir**.
+**Tamamen çevrimdışı EXE + PCK:** GitHub Actions → `Windows portable package` → başarılı çalışma → `GRAND-DOMINION-windows-x64` artifact'ı. Depodaki `scripts/build-windows.ps1`, Windows üzerinde Godot 4.8 editörünü ve export şablonlarını SHA-256 ile doğrular, **altı** başsız test paketini çalıştırır, Windows oyununu dışa aktarır ve çalıştırıp ZIP/özet üretir. Actions artifact'ı varsa oyun için ek indirme gerekmez. Başsız test ve açılış **gerçek Windows donanımında FPS/RAM ölçümü değildir**.
 
 ## Geliştirme ve test (Linux x86_64)
 
@@ -45,7 +47,7 @@ Godot 4.8 / GDScript ile geliştirilen, veri odaklı 2D strateji oyunu. Bu depod
 
 Kurulum betiği resmî Godot **4.8 stable** paketini sabit SHA-256 ile doğrular. Bu ağda indirme engellenirse resmî kaynak kodundan GL Compatibility editör derler (C++ derleyici, Python 3 + `venv`, `curl`, `tar`, `pip` gerekir ve uzun sürebilir). Bu kaynak derlemesi Wayland, Vulkan ve SDL içermez; oyun GDScript/Compatibility ile çalışır. C#/.NET kullanılmaz. Godot ikilisi, `.godot/` önbelleği, `build/` ve `dist/` paketleri Git'e eklenmez. Kurulu 4.8 için `GODOT_BIN=/godot/yolu ./scripts/check-godot.sh` kullanılabilir.
 
-`check-godot.sh` içe aktarır, ana sahneyi başsız açar ve şu beş testi çalıştırır: `test_campaign.gd`, `test_military.gd`, `test_war_ai.gd`, `test_strategy.gd`, `test_strategy_ui.gd`. Uzun sefer testi yıllarca gün ilerletir, gerçek JSON kaydından devam eder; ayrıca **23 devletin tamamında ikişer yıllık** savaş/ticaret/AI/kayıt tutarlılığını tarar. Şehir testleri pazarın gerçek bütçeye, nüfusun asker/ayaklanmaya bağlılığını ve v4→v5 kayıt geçişini sınar. UI testleri **23 devletin tamamında 1280×720**, ayrıca beş sekme ve menü için **1366×768** yerleşimi, 100 ayrı şehir noktasını, bütçe eylemlerini ve düğmeleri sınar. CI grafik oturumundaki gerçek Godot görüntüleri [`docs/screenshots/`](docs/screenshots/) altındadır. Bunlar grafik masaüstü/perf ölçümünün yerine geçmez.
+`check-godot.sh` içe aktarır, ana sahneyi başsız açar ve altı testi çalıştırır: `test_campaign.gd`, `test_military.gd`, `test_war_ai.gd`, `test_strategy.gd`, `test_strategy_ui.gd`, `test_historical.gd`. Uzun sefer testi yıllarca gün ilerletir, gerçek JSON kaydından devam eder; ayrıca **23 devletin tamamında ikişer yıllık** savaş/ticaret/AI/kayıt tutarlılığını tarar. Şehir testleri pazarın gerçek bütçeye, nüfusun asker/ayaklanmaya bağlılığını ve v4→v5 kayıt geçişini sınar. UI testleri **23 devletin tamamında 1280×720**, ayrıca beş sekme ve menü için **1366×768** yerleşimi, 100 ayrı şehir noktasını, bütçe eylemlerini ve düğmeleri sınar. Kaynaklı dilimde Godot testi senaryo seçimi/oyun geçişi, iki çözünürlük, olay seçimi, v5 kayıt ayrımı ve bozuk olay JSON'unu; çevrimdışı Shapely testi de 11 poligonun örtüşmeme durumunu ve 10 kara kenarını bağımsız yeniden hesaplar (`python tools/historical/test_atlas.py`). CI grafik oturumundaki gerçek Godot görüntüleri [`docs/screenshots/`](docs/screenshots/) altındadır. Bunlar grafik masaüstü/perf ölçümünün yerine geçmez.
 
 ## Kaynaklar ve yapı
 
@@ -56,8 +58,9 @@ scripts/core/           veri odaklı dünya, askerî/diplomatik ve stratejik sim
 scripts/map/            tek CanvasItem üzerinde atlas ve siyasi/huzur haritası
 scripts/ui/             ekranlar, strateji divanı ve ortak tema
 scripts/saving/         sürümlü kayıt, yedek ve doğrulama
-data/scenarios/          1444 devlet/eyalet/yol ve 100 şehir verisi (JSON)
-data/maps/              vektör atlası (JSON)
+data/scenarios/          varsayılan şematik ve isteğe bağlı kaynaklı 1444 senaryoları (JSON)
+data/maps/              iki ayrı vektör atlası (JSON)
+data/events/            açık izinli koşul/etkili kurgusal simülasyon kararları (JSON)
 assets/fonts/            OFL lisanslı arayüz fontları
 tools/                   atlas oluşturucu ve Natural Earth kaynak verisi
 tests/                   başsız entegrasyon, uzun sefer ve UI testleri
@@ -68,4 +71,4 @@ downloads/               tek tıklamalı Windows başlatıcı ve SHA-256
 docs/GDD.md              tasarım, matematik ve yol haritası
 ```
 
-Kıyılar/göller Natural Earth 50m kamu malı verilerinden; iki katmanlı kıyı çizimi ve arazi işaretleri yalnızca hafif vektör kartografisi. İç eyalet sınırları bu proje için **şematik Voronoi geometrisinden** üretilmiştir; fetihte güncellenen ayrı ülke konturları da bu şematik geometrinin ortak kenarlarıdır, gerçek 1444 sınırları değildir. Bağlantılar senaryoda ayrıca tanımlanır; çizimden tarihsel yürüyüş rotası çıkarılmaz. Veri/font kaynakları ve lisansları `tools/source/README.md` ile `assets/fonts/README.md` içinde belirtilir. Harita üreticisi yalnız içerik geliştirirken Shapely ister; oyunu oynarken Python veya dış paket gerekmez.
+**Varsayılan** atlasın kıyı/göl verisi Natural Earth 50m kamu malıdır; iç sınırları bu proje için üretilmiş **şematik Voronoi** hücreleridir. **Ayrı Boğazlar atlası** ise Natural Earth 10m modern kıyı/ADM1 ve deniz zonlarıyla kesilmiş Cliopatria v0.2.2 dönemsel siyasi yayılımını kullanır; bunun alt hücreleri **1444 idari sınırı değildir**. `tools/source/README.md`, `tools/historical/README.md` ve `assets/fonts/README.md` atıf, lisans ve türetmeyi açıklar. Kaynak atlası oluşturma aracı yalnız içerik geliştirirken Shapely/ijson ister; oyunu oynarken Python veya dış paket gerekmez.

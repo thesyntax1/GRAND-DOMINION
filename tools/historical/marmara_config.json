@@ -1,0 +1,47 @@
+{
+  "id": "marmara_source_1444",
+  "title": "1444 · Boğazlar (kaynak dilimi)",
+  "description": "Cliopatria dönemsel Osmanlı/Bizans yayılımı ile bugünkü Natural Earth ADM1 kesişimleri. 1444 idari eyaletleri, hassas başkent sınırları veya tarihsel nüfus sayımı değildir.",
+  "source_year": 1444,
+  "extent": [25.0, 39.5, 30.5, 42.5],
+  "bounds": [1100, 600],
+  "minimum_area_deg2": 0.03,
+  "admin1": [
+    {"source_name": "Edirne", "id": "edirne", "display": "Edirne", "continent_ids": ["europe"], "city": "Edirne"},
+    {"source_name": "Kirklareli", "id": "kirklareli", "display": "Kırklareli", "continent_ids": ["europe"], "city": "Kırklareli"},
+    {"source_name": "Tekirdag", "id": "tekirdag", "display": "Tekirdağ", "continent_ids": ["europe"], "city": "Tekirdağ"},
+    {"source_name": "Istanbul", "id": "istanbul", "display": "İstanbul havzası", "continent_ids": ["europe", "asia"], "city": "İstanbul havzası"},
+    {"source_name": "Çanakkale", "id": "canakkale", "display": "Çanakkale havzası", "continent_ids": ["europe", "asia"], "city": "Çanakkale havzası"},
+    {"source_name": "Bursa", "id": "bursa", "display": "Bursa", "continent_ids": ["asia"], "city": "Bursa"},
+    {"source_name": "Kocaeli", "id": "kocaeli", "display": "Kocaeli", "continent_ids": ["asia"], "city": "İzmit"}
+  ],
+  "countries": [
+    {"id": "ottomans", "source_name": "Ottoman Empire", "name": "Osmanlı Devleti", "short_name": "OSMANLI", "color": "#aa554b", "capital": "edirne_ot", "government": "Sultanlık", "treasury": 135, "tax_rate": 25, "stability": 74},
+    {"id": "byzantium", "source_name": "Byzantine Empire", "name": "Bizans İmparatorluğu", "short_name": "BİZANS", "color": "#83629c", "capital": "istanbul_byz", "government": "İmparatorluk", "treasury": 52, "tax_rate": 22, "stability": 65}
+  ],
+  "id_suffixes": {"ottomans": "ot", "byzantium": "byz"},
+  "component_rules": {
+    "istanbul:ottomans": [
+      {"id": "istanbul_as_ot", "continent": "asia", "display": "İstanbul havzası · Asya", "expected_center": [29.468, 41.019]},
+      {"id": "istanbul_eu_ot", "continent": "europe", "display": "İstanbul havzası · Trakya", "expected_center": [28.308, 41.341]}
+    ],
+    "istanbul:byzantium": [
+      {"id": "istanbul_byz", "continent": "europe", "display": "İstanbul havzası · Bizans", "expected_center": [28.654, 41.226]}
+    ],
+    "canakkale:ottomans": [
+      {"id": "canakkale_as_ot", "continent": "asia", "display": "Çanakkale havzası · Anadolu", "expected_center": [26.843, 39.969]},
+      {"id": "canakkale_eu_ot", "continent": "europe", "display": "Çanakkale havzası · Gelibolu", "expected_center": [26.361, 40.250]},
+      {"id": "canakkale_eu_north_ot", "continent": "europe", "display": "Çanakkale havzası · Trakya", "expected_center": [26.879, 40.619]}
+    ]
+  },
+  "starting_armies": [
+    {"country": "ottomans", "province": "edirne_ot", "soldiers": 3600},
+    {"country": "byzantium", "province": "istanbul_byz", "soldiers": 2200}
+  ],
+  "starting_relations": [{"a": "ottomans", "b": "byzantium", "value": -15}],
+  "sea_links": [
+    {"a": "istanbul_byz", "b": "istanbul_as_ot", "zone": "bosporus", "kind": "channel", "navigable": false},
+    {"a": "canakkale_eu_ot", "b": "canakkale_as_ot", "zone": "dardanelles", "kind": "channel", "navigable": false},
+    {"a": "tekirdag_ot", "b": "bursa_ot", "zone": "sea_of_marmara", "kind": "sea", "navigable": false}
+  ]
+}

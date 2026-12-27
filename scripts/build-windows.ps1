@@ -96,7 +96,7 @@ function Invoke-Godot([string[]]$arguments) {
 Write-Host 'Checking the game with the native Windows Godot 4.8 editor...'
 Invoke-Godot -arguments @('--headless', '--path', $root, '--import')
 Invoke-Godot -arguments @('--headless', '--path', $root, '--quit-after', '3')
-foreach ($test in @('test_campaign.gd', 'test_military.gd', 'test_war_ai.gd', 'test_strategy.gd', 'test_strategy_ui.gd')) {
+foreach ($test in @('test_campaign.gd', 'test_military.gd', 'test_war_ai.gd', 'test_strategy.gd', 'test_strategy_ui.gd', 'test_historical.gd')) {
     Invoke-Godot -arguments @('--headless', '--path', $root, '--script', "res://tests/$test")
 }
 
@@ -132,6 +132,7 @@ Copy-Item (Join-Path $root 'assets\licenses\godot\COPYRIGHT.txt') (Join-Path $li
 Copy-Item (Join-Path $root 'assets\fonts\Cinzel-OFL.txt') (Join-Path $licenseDir 'Cinzel-OFL.txt') -Force
 Copy-Item (Join-Path $root 'assets\fonts\Manrope-OFL.txt') (Join-Path $licenseDir 'Manrope-OFL.txt') -Force
 Copy-Item (Join-Path $root 'tools\source\README.md') (Join-Path $licenseDir 'Map-sources.md') -Force
+Copy-Item (Join-Path $root 'tools\historical\README.md') (Join-Path $licenseDir 'Historical-map-sources.md') -Force
 
 $zip = Join-Path $distDir 'GRAND-DOMINION-windows-x64.zip'
 if (Test-Path $zip) { Remove-Item $zip -Force }

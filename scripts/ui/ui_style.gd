@@ -48,6 +48,19 @@ static func label(text: String, font_size: int = 14, color: Color = TEXT, displa
     return node
 
 
+static func top_metric(row: HBoxContainer, title: String, width: float, tint: Color = TEXT) -> Label:
+    var column := VBoxContainer.new()
+    column.custom_minimum_size.x = width
+    column.alignment = BoxContainer.ALIGNMENT_CENTER
+    column.add_theme_constant_override("separation", 2)
+    row.add_child(column)
+    column.add_child(label(title, 11, UIStyle.MUTED))
+    var value: Label = label("—", 16, tint)
+    value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    column.add_child(value)
+    return value
+
+
 static func button(text: String, primary: bool = false) -> Button:
     var node := Button.new()
     node.text = text

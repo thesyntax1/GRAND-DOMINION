@@ -1,6 +1,6 @@
 # GRAND DOMINION — Windows'ta kur ve oyna
 
-**1444 oynanabilir bölgesel prototip · Windows 10/11 64 bit · Godot 4.8 Compatibility (2D)**
+**Varsayılan 1444 bölgesel prototip + ayrı, küçük Boğazlar kaynak dilimi · Windows 10/11 64 bit · Godot 4.8 Compatibility (2D)**
 
 Oyunda harita ana alandır: üstte tarih, hazine, aylık gelir/gider, nüfus ve bilgi görünür; `DEVLET` bütçesini açar; sağda `EYALETLER / ŞEHİRLER / ORDU / DİPLOMASİ / EKONOMİ` sekmelerini kullan. Yakınlaştırınca şehir noktalarına tıklayabilirsin. 100 yerleşim, 50 şematik eyaletin içindedir; kent pazarları gerçek aylık gelire eklenir, şehirler ayrı fethedilen eyaletler değildir. Eski v1–v4 kayıtları v5'e geçirilerek açılır; kayıt yedeği korunur.
 
@@ -13,9 +13,9 @@ Oyunda harita ana alandır: üstte tarih, hazine, aylık gelir/gider, nüfus ve 
 
 Betik indirmesi ağında çalışmazsa [resmî Godot 4.8 Windows 64-bit ZIP dosyasını](https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip) tarayıcıdan indirip adını değiştirmeden `KUR-VE-OYNA.cmd` dosyasının yanına koy, betiği tekrar aç; yerel ZIP de aynı SHA-256 denetiminden geçer.
 
-Paket `.pck` oyun verisini, kurulum betiğini, paket içi `READ-ME.txt` kılavuzunu ve Godot/font lisanslarını içerir. Çalıştırıcıyı indiren betik [kaynakta](../scripts/windows-bootstrap.ps1) görülebilir. Godot editörünün resmî EXE'si oyun paketiyle açılır: tek tıklamalı çözüm, **özel export şablonundan üretilmiş hafif bir EXE değildir**. Tam Windows export'u ve gerçek cihazdaki grafik FPS/RAM ölçümü ayrıca doğrulanmalıdır. İndirilen çalıştırıcı imzasız olabilir; güvenlik uyarılarını körlemesine geçme, kaynağı ve SHA-256 özetini kontrol et.
+Paket `.pck` oyun verisini, kurulum betiğini, paket içi `READ-ME.txt` kılavuzunu ve Godot/font/harita lisans ve atıflarını (`Licenses/Historical-map-sources.md` dahil) içerir. Sefer seçicisindeki küçük Boğazlar diliminin **dönemsel yaklaşık** poligonları Seshat Cliopatria v0.2.2 katkıcıları kaynaklı **CC BY 4.0 türevidir** ([lisans](https://creativecommons.org/licenses/by/4.0/)); modern Natural Earth hücreleri tarihsel idari sınır veya nüfus sayımı değildir. Çalıştırıcıyı indiren betik [kaynakta](../scripts/windows-bootstrap.ps1) görülebilir. Godot editörünün resmî EXE'si oyun paketiyle açılır: tek tıklamalı çözüm, **özel export şablonundan üretilmiş hafif bir EXE değildir**. Tam Windows export'u ve gerçek cihazdaki grafik FPS/RAM ölçümü ayrıca doğrulanmalıdır. İndirilen çalıştırıcı imzasız olabilir; güvenlik uyarılarını körlemesine geçme, kaynağı ve SHA-256 özetini kontrol et.
 
-Oyun içindeki **KAYDET** düğmesi çalışır. Kayıtlar genellikle `%APPDATA%\Godot\app_userdata\GRAND DOMINION\saves\campaign_1.json` konumundadır. Oyun klasörünü değiştirsen de kullanıcının kayıtları aynı yerde kalır.
+Oyun içindeki **KAYDET** düğmesi çalışır. Varsayılan seferin kaydı `%APPDATA%\Godot\app_userdata\GRAND DOMINION\saves\campaign_1.json`, ayrı Boğazlar dilimininki aynı klasörde `marmara_source_1444.json` konumundadır. Birinin kaydı diğerini ezmez. Oyun klasörünü değiştirsen de kullanıcının kayıtları aynı yerde kalır.
 
 ## Doğrudan Windows EXE + PCK (tam çevrimdışı paket)
 
@@ -27,6 +27,6 @@ Alternatif olarak Windows bilgisayarında kaynak depodan şu komutu çalıştır
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
 ```
 
-Betik resmî Godot Windows editörünü ve export şablonlarını sabitlenmiş SHA-256 özetleriyle doğrular; Windows üzerinde beş test paketini çalıştırır (ekonomi/strateji, uzun sefer ve UI dahil), oyunu dışa aktarır, başsız açılışını dener ve `dist/GRAND-DOMINION-windows-x64.zip` dosyasını oluşturur. İlk derlemede yaklaşık 1,35 GB şablon indirilir. ZIP dosyası ve özetleri Git'e eklenmez.
+Betik resmî Godot Windows editörünü ve export şablonlarını sabitlenmiş SHA-256 özetleriyle doğrular; Windows üzerinde altı test paketini (kaynaklı Boğazlar senaryosu ve olay/kayıt testleri dahil) çalıştırır (ekonomi/strateji, uzun sefer ve UI dahil), oyunu dışa aktarır, başsız açılışını dener ve `dist/GRAND-DOMINION-windows-x64.zip` dosyasını oluşturur. İlk derlemede yaklaşık 1,35 GB şablon indirilir. ZIP dosyası ve özetleri Git'e eklenmez.
 
 **Sınır:** Bu, kuşatma/donanma/tam diplomasi içermeyen bölgesel prototiptir. Windows CI başsız testi bile AMD A9-9420/Radeon R5/4 GB hedef cihazında grafik performans ölçümü yerine geçmez.

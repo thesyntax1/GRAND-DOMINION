@@ -8,11 +8,19 @@ GRAND DOMINION - Windows 10/11 (64 bit) cevrimdisi paket
 
 Kayitlar genellikle
 %APPDATA%\Godot\app_userdata\GRAND DOMINION\saves\campaign_1.json
-yolundadir. Godot ve arayuz fontu lisanslari Licenses klasorundedir.
+yolundadir. Ek Bogazlar seferi ayri marmara_source_1444.json
+slotuna kaydedilir. Godot, font ve harita kaynaklari Licenses klasorundedir.
+Seshat Global History Databank / Cliopatria v0.2.2 tabanli turev:
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Degisiklikler ve sinirlar: Licenses/Historical-map-sources.md.
 
-1444 bolgesel seferi: 23 devlet, 50 sematik eyalet ve 100 adlandirilmis
+Varsayilan 1444 bolgesel seferi: 23 devlet, 50 sematik eyalet ve 100 adlandirilmis
 sehir noktasi. Sagda EYALETLER / SEHIRLER / ORDU / DIPLOMASI / EKONOMI
 sekmeleri; ustte tarih, hazine, gelir, gider, nufus, bilgi, DEVLET butcesi
 ve DIVAN bulunur. Sehir pazarina yatirim gercek
 aylik ticaret gelirini artirir. Sehirler ayri fethedilebilir eyalet degildir.
+Senaryo secimindeki ek Bogazlar dilimi iki donemsel siyasi yayilim ile
+bugunku kiyinin kesisimidir: 1444 idari siniri ve nufus sayimi DEGILDIR.
+Deniz yollari kara ordusu hareketine acik degildir. Kurgusal olaylar
+gercek tarihsel olay gibi sunulmaz.
 Grafik FPS/RAM hedef cihazda olculmedi.

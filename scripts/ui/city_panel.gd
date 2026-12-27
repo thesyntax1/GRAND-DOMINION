@@ -115,6 +115,8 @@ func refresh() -> void:
     var province_total: int = int(province["population"])
     var share: int = roundi(float(city_total) / float(province_total) * 100.0) if province_total > 0 else 0
     _share.text = "%d yerleşim  ·  %s kentli (eyaletin %%%d'ü)" % [ids.size(), UIStyle.format_number(city_total), share]
+    if int(world.scenario.get("schema_version", 1)) == 2:
+        _share.tooltip_text = "İki temsili oyun yerleşimi; konum/ad ve nüfus tarihsel kent kaydı değildir."
     for index in range(ids.size()):
         var city: Dictionary = world.cities.cities[ids[index]]
         var button: Button = _city_buttons[index]

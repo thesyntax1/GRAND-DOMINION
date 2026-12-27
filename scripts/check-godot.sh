@@ -50,4 +50,6 @@ printf '\nEkonomi, araştırma, ticaret, siyaset, AI ve uzun sefer testleri çal
 run_check --script res://tests/test_strategy.gd
 printf '\nStrateji arayüzü ve 23 devletin panel yerleşimi sınanıyor...\n'
 run_check --script res://tests/test_strategy_ui.gd
+printf '\nKaynaklı Boğazlar atlası, olay, seçim, kayıt ve eski sefer uyumu sınanıyor...\n'
+run_check --script res://tests/test_historical.gd
 printf '\nGodot 4.8 ve proje doğrulandı.\n'

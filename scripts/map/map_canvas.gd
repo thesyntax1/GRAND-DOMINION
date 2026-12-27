@@ -18,6 +18,7 @@ const GOLD := Color("#f6d493")
 const FRONTIER := Color("#e4cfaa")
 const MIN_ZOOM := 0.46
 const MAX_ZOOM := 3.2
+const BUCKET_SIZE := 96.0
 
 var state: WorldState
 var interactive: bool = true
@@ -34,11 +35,19 @@ var pan: Vector2 = Vector2.ZERO
 
 var _world_size: Vector2 = Vector2(1600, 880)
 var _land: Array[PackedVector2Array] = []
+var _land_rects: Array[Rect2] = []
+var _land_overview: Array[PackedVector2Array] = []
+var _land_overview_rects: Array[Rect2] = []
 var _lakes: Array[PackedVector2Array] = []
+var _lake_rects: Array[Rect2] = []
+var _sea_zones: Array[Dictionary] = []
 var _shapes: Array[Dictionary] = []
 var _frontiers: Array[Dictionary] = []  # shared edges; owners are read live, not frozen at 1444
 var _shapes_by_id: Dictionary = {}
 var _city_points: Dictionary = {}  # city id -> atlas point, computed once per scenario
+var _shape_buckets: Dictionary = {}  # cell -> ordered candidate polygon indices
+var _lake_buckets: Dictionary = {}
+var _city_buckets: Dictionary = {}
 var _view_ready: bool = false
 var _left_pressed: bool = false
 var _is_dragging: bool = false
@@ -63,37 +72,79 @@ func configure(world: WorldState, is_preview: bool = false) -> void:
     interactive = not is_preview
     _world_size = Vector2(float(state.atlas["bounds"][0]), float(state.atlas["bounds"][1]))
     _land.clear()
+    _land_rects.clear()
+    _land_overview.clear()
+    _land_overview_rects.clear()
     _lakes.clear()
+    _lake_rects.clear()
+    _sea_zones.clear()
     _shapes.clear()
     _frontiers.clear()
     _shapes_by_id.clear()
     _city_points.clear()
-    for path in state.atlas.get("land", []):
-        _land.append(_to_path(path))
-    for path in state.atlas.get("lakes", []):
-        _lakes.append(_to_path(path))
+    _shape_buckets.clear()
+    _lake_buckets.clear()
+    _city_buckets.clear()
+    for raw in state.atlas.get("land", []):
+        var polygon: PackedVector2Array = _to_path(raw)
+        _land.append(polygon)
+        _land_rects.append(_bounds_of(polygon))
+    for raw in state.atlas.get("land_overview", []):
+        var polygon: PackedVector2Array = _to_path(raw)
+        _land_overview.append(polygon)
+        _land_overview_rects.append(_bounds_of(polygon))
+    for raw in state.atlas.get("lakes", []):
+        var polygon: PackedVector2Array = _to_path(raw)
+        _lake_rects.append(_bounds_of(polygon))
+        _lakes.append(polygon)
+        _bucket_insert(_lake_buckets, _lake_rects[-1], _lakes.size() - 1)
+    for entry in state.atlas.get("sea_zones", []):
+        var zone: Dictionary = {
+            "id": str(entry["id"]),
+            "name": str(entry["name"]),
+            "anchor": Vector2(float(entry["anchor"][0]), float(entry["anchor"][1])),
+            "kind": str(entry["kind"]),
+            "parts": [],
+            "rects": []
+        }
+        for raw in entry["parts"]:
+            var polygon: PackedVector2Array = _to_path(raw)
+            zone["parts"].append(polygon)
+            zone["rects"].append(_bounds_of(polygon))
+        _sea_zones.append(zone)
     for entry in state.atlas.get("provinces", []):
         var shape_data: Dictionary = {
             "id": str(entry["id"]),
             "anchor": Vector2(float(entry["anchor"][0]), float(entry["anchor"][1])),
             "parts": [],
             "rects": [],
+            "overview_parts": [],
+            "overview_rects": [],
             "terrain_marks": PackedVector2Array()
         }
         for raw in entry.get("parts", []):
             var path: PackedVector2Array = _to_path(raw)
             shape_data["parts"].append(path)
             shape_data["rects"].append(_bounds_of(path))
+        for raw in entry.get("overview_parts", []):
+            var path: PackedVector2Array = _to_path(raw)
+            shape_data["overview_parts"].append(path)
+            shape_data["overview_rects"].append(_bounds_of(path))
         # Sparse scenario-terrain marks are computed once, not on every frame.
         # They are stylized cartography, NOT a real-world elevation raster.
         shape_data["terrain_marks"] = _make_terrain_marks(shape_data)
         _shapes.append(shape_data)
+        for bounds in shape_data["rects"]:
+            _bucket_insert(_shape_buckets, bounds, _shapes.size() - 1)
         _shapes_by_id[shape_data["id"]] = shape_data
     for entry in state.atlas.get("frontiers", []):
         var edges: Array[PackedVector2Array] = []
+        var overview: Array[PackedVector2Array] = []
         for raw in entry["paths"]:
             edges.append(_to_path(raw))
-        _frontiers.append({"a": str(entry["a"]), "b": str(entry["b"]), "paths": edges})
+        for raw in entry.get("overview_paths", []):
+            overview.append(_to_path(raw))
+        _frontiers.append({"a": str(entry["a"]), "b": str(entry["b"]), "paths": edges, "overview_paths": overview})
     # The atlas intentionally has coarse province polygons. These are settlement
     # *points*, not invented city boundaries. Keep both dots within their region.
     for province_id in state.province_order:
@@ -101,6 +152,10 @@ func configure(world: WorldState, is_preview: bool = false) -> void:
         var shape: Dictionary = _shapes_by_id[province_id]
         _city_points[ids[0]] = shape["anchor"]
         _city_points[ids[1]] = _nearby_point_inside(shape)
+    for city_id in _city_points:
+        var point: Vector2 = _city_points[city_id]
+        var radius: float = 10.0 / MIN_ZOOM
+        _bucket_insert(_city_buckets, Rect2(point - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), city_id)
     if is_inside_tree():
         mouse_filter = Control.MOUSE_FILTER_STOP if interactive else Control.MOUSE_FILTER_IGNORE
         call_deferred("_fit_initial_view")
@@ -143,7 +198,7 @@ func city_at(screen_point: Vector2) -> String:
         return ""
     var nearest: String = ""
     var distance: float = 10.0
-    for id in _city_points:
+    for id in _bucket_candidates(_city_buckets, screen_to_world(screen_point)):
         var point: Vector2 = world_to_screen(_city_points[id])
         var candidate: float = point.distance_to(screen_point)
         if candidate < distance:
@@ -187,14 +242,15 @@ func world_to_screen(world_point: Vector2) -> Vector2:
 
 func province_at(screen_point: Vector2) -> String:
     var point: Vector2 = screen_to_world(screen_point)
-    for lake in _lakes:
-        if Geometry2D.is_point_in_polygon(point, lake):
+    for i in _bucket_candidates(_lake_buckets, point):
+        if _lake_rects[i].has_point(point) and Geometry2D.is_point_in_polygon(point, _lakes[i]):
             return ""
-    for shape_data in _shapes:
+    for i in _bucket_candidates(_shape_buckets, point):
+        var shape_data: Dictionary = _shapes[i]
         var parts: Array = shape_data["parts"]
         var rects: Array = shape_data["rects"]
-        for i in range(parts.size()):
-            if rects[i].has_point(point) and Geometry2D.is_point_in_polygon(point, parts[i]):
+        for part_index in range(parts.size()):
+            if rects[part_index].has_point(point) and Geometry2D.is_point_in_polygon(point, parts[part_index]):
                 return shape_data["id"]
     return ""
 
@@ -306,19 +362,36 @@ func _draw() -> void:
     if state == null:
         return
     var offset: Vector2 = size * 0.5 + pan - _world_size * 0.5 * zoom
+    var visible := Rect2(screen_to_world(Vector2.ZERO), size / zoom).grow(3.0)
+    var overview: bool = (
+        not _land_overview.is_empty() and zoom < float(state.atlas.get("lod", {}).get("overview_below_zoom", 0.85))
+    )
     draw_set_transform(offset, 0.0, Vector2.ONE * zoom)
     for x in range(0, int(_world_size.x), 100):
         draw_line(Vector2(x, 0), Vector2(x, _world_size.y), GRID, 1.0 / zoom)
     for y in range(0, int(_world_size.y), 100):
         draw_line(Vector2(0, y), Vector2(_world_size.x, y), GRID, 1.0 / zoom)
 
+    # Natural Earth physical seas: separate from political land ownership.
+    for zone in _sea_zones:
+        var zone_color: Color = Color("#204959") if zone["kind"] == "sea" else Color("#316472")
+        for i in range(zone["parts"].size()):
+            if zone["rects"][i].intersects(visible):
+                draw_colored_polygon(zone["parts"][i], zone_color)
+
     # A double-width vector shelf is drawn UNDER Natural Earth land. Only the
     # seaward half remains visible; there is no texture, blur or extra scene.
-    for land in _land:
-        _outline(land, SHELF, 17.0 / zoom)
-        _outline(land, Color("#315d66"), 7.0 / zoom)
-        draw_colored_polygon(land, NEUTRAL_LAND)
+    var land_paths: Array[PackedVector2Array] = _land_overview if overview else _land
+    var land_rects: Array[Rect2] = _land_overview_rects if overview else _land_rects
+    for i in range(land_paths.size()):
+        if not land_rects[i].intersects(visible):
+            continue
+        _outline(land_paths[i], SHELF, 17.0 / zoom)
+        _outline(land_paths[i], Color("#315d66"), 7.0 / zoom)
+        draw_colored_polygon(land_paths[i], NEUTRAL_LAND)
     for shape_data in _shapes:
+        if not _rects_visible(shape_data["rects"], visible):
+            continue
         var id: String = shape_data["id"]
         var province: Dictionary = state.provinces[id]
         var country: Dictionary = state.countries[province["owner"]]
@@ -332,23 +405,32 @@ func _draw() -> void:
             fill = fill.lightened(0.07)
         if id == hovered_id or id == selected_id:
             fill = fill.lightened(0.17)
-        for part in shape_data["parts"]:
+        var parts: Array = shape_data["overview_parts"] if overview else shape_data["parts"]
+        for part in parts:
             draw_colored_polygon(part, fill)
-        if not preview_mode:
+        if not preview_mode and not overview:
             _draw_terrain(shape_data)
 
     # Three independent scales: fine province seam, live national frontier,
     # then selection / orders. The shared edges change owner after a conquest.
     for shape_data in _shapes:
-        for part in shape_data["parts"]:
+        if not _rects_visible(shape_data["rects"], visible):
+            continue
+        var parts: Array = shape_data["overview_parts"] if overview else shape_data["parts"]
+        for part in parts:
             _outline(part, INK, 0.95 / zoom)
     for frontier in _frontiers:
         if not _is_country_frontier(frontier):
             continue
-        for path in frontier["paths"]:
+        var paths: Array = frontier["overview_paths"] if overview else frontier["paths"]
+        for path in paths:
+            if not _bounds_of(path).intersects(visible):
+                continue
             draw_polyline(path, INK, 4.2 / zoom, true)
             draw_polyline(path, FRONTIER, 1.6 / zoom, true)
     for shape_data in _shapes:
+        if not _rects_visible(shape_data["rects"], visible):
+            continue
         var id: String = shape_data["id"]
         var province: Dictionary = state.provinces[id]
         var source: bool = not preview_mode and id == command_source_id
@@ -356,8 +438,9 @@ func _draw() -> void:
         var hostile: bool = (
             not preview_mode and state.diplomacy.is_at_war(state.player_country_id, str(province["owner"]))
         )
+        var parts: Array = shape_data["overview_parts"] if overview else shape_data["parts"]
         if id == selected_id:
-            for part in shape_data["parts"]:
+            for part in parts:
                 _outline(part, GOLD, 2.5 / zoom)
         elif id == hovered_id or source or neighbor or hostile:
             var accent: Color = (
@@ -366,13 +449,16 @@ func _draw() -> void:
                 else (UIStyle.MINT if source else (UIStyle.GOLD_SOFT if neighbor else UIStyle.RED))
             )
             var width: float = (1.9 if source or id == hovered_id else 1.5) / zoom
-            for part in shape_data["parts"]:
+            for part in parts:
                 _outline(part, accent, width)
-    for land in _land:
-        _outline(land, COAST, 1.3 / zoom)
-    for lake in _lakes:
-        draw_colored_polygon(lake, SEA)
-        _outline(lake, COAST, 1.0 / zoom)
+    for i in range(land_paths.size()):
+        if land_rects[i].intersects(visible):
+            _outline(land_paths[i], COAST, 1.3 / zoom)
+    for i in range(_lakes.size()):
+        if not _lake_rects[i].intersects(visible):
+            continue
+        draw_colored_polygon(_lakes[i], SEA)
+        _outline(_lakes[i], COAST, 1.0 / zoom)
     draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
     _draw_map_labels()
     if not preview_mode:
@@ -491,21 +577,27 @@ func _draw_capital(point: Vector2, highlighted: bool) -> void:
 
 
 func _draw_map_labels() -> void:
-    var seas: Array = [
-        [Vector2(155, 432), "ATLANTİK"],
-        [Vector2(795, 615), "AKDENİZ"],
-        [Vector2(1015, 390), "KARADENİZ"],
-    ]
+    var seas: Array = (
+        _sea_zones
+        if not _sea_zones.is_empty()
+        else [
+            {"anchor": Vector2(155, 432), "name": "ATLANTİK", "kind": "sea"},
+            {"anchor": Vector2(795, 615), "name": "AKDENİZ", "kind": "sea"},
+            {"anchor": Vector2(1015, 390), "name": "KARADENİZ", "kind": "sea"},
+        ]
+    )
     for entry in seas:
-        var point: Vector2 = world_to_screen(entry[0])
+        if entry["kind"] != "sea" and zoom < 1.6:
+            continue
+        var point: Vector2 = world_to_screen(entry["anchor"])
         if _on_screen(point):
             draw_string(
                 TITLE_FONT,
                 point - Vector2(90, 0),
-                entry[1],
+                str(entry["name"]).to_upper(),
                 HORIZONTAL_ALIGNMENT_CENTER,
                 180,
-                15,
+                13 if entry["kind"] != "sea" else 15,
                 Color(0.73, 0.83, 0.82, 0.48)
             )
 
@@ -561,6 +653,13 @@ func _draw_map_labels() -> void:
         draw_string(UI_FONT, point + Vector2(-67, 31), text, HORIZONTAL_ALIGNMENT_CENTER, 134, 14, tint)
 
 
+func _rects_visible(rects: Array, visible: Rect2) -> bool:
+    for area in rects:
+        if area.intersects(visible):
+            return true
+    return false
+
+
 func _outline(path: PackedVector2Array, color: Color, width: float) -> void:
     if path.size() < 3:
         return
@@ -577,8 +676,8 @@ func _fit_initial_view() -> void:
     if state == null or size.x < 10 or size.y < 10 or _view_ready:
         return
     zoom = clampf(minf(size.x / _world_size.x, size.y / _world_size.y) * 1.13, MIN_ZOOM, MAX_ZOOM)
-    # Focus the playable theatre rather than empty eastern land.
-    pan = Vector2(65, 0)
+    # The old Western Eurasia theatre is off-centre; the new local slice isn't.
+    pan = Vector2.ZERO if int(state.atlas.get("schema_version", 1)) == 2 else Vector2(65, 0)
     _view_ready = true
     queue_redraw()
 
@@ -587,6 +686,20 @@ func _on_resized() -> void:
     if not _view_ready:
         _fit_initial_view()
     queue_redraw()
+
+
+func _bucket_insert(buckets: Dictionary, area: Rect2, value: Variant) -> void:
+    for x in range(floori(area.position.x / BUCKET_SIZE), floori(area.end.x / BUCKET_SIZE) + 1):
+        for y in range(floori(area.position.y / BUCKET_SIZE), floori(area.end.y / BUCKET_SIZE) + 1):
+            var key: String = "%d:%d" % [x, y]
+            if not buckets.has(key):
+                buckets[key] = []
+            if value not in buckets[key]:
+                buckets[key].append(value)
+
+
+func _bucket_candidates(buckets: Dictionary, point: Vector2) -> Array:
+    return buckets.get("%d:%d" % [floori(point.x / BUCKET_SIZE), floori(point.y / BUCKET_SIZE)], [])
 
 
 static func _to_path(raw: Array) -> PackedVector2Array:

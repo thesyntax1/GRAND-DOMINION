@@ -15,8 +15,21 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install pinned Godot 4.8
         run: ./scripts/install-godot.sh
-      - name: Import, boot, and test campaign, war, economy, strategy, AI, saves and UI
+      - name: Import, boot, and test campaign, war, economy, strategy, AI, saves, UI and historical slice
         run: ./scripts/check-godot.sh
+
+  historical-topology:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate derived political coverage, ownership, land and sea graphs
+        run: |
+          python -m pip install -r tools/historical/requirements.txt
+          python tools/historical/test_atlas.py
 
   visual-capture:
     # Temporary visual-review job; only this session's branch may publish a snapshot.
@@ -35,10 +48,12 @@ jobs:
           sudo apt-get install -y xvfb libgl1-mesa-dri libgl1
           ./scripts/install-godot.sh
           .local/bin/godot --headless --path . --import
-      - name: Capture game, city, economy and menu in both target layouts
+      - name: Capture existing and historical game, city, decision and menu in target layouts
         run: |
           set -euo pipefail
-          for setting in '1280x720 game' '1366x768 game' '1366x768 city' '1366x768 economy' '1366x768 menu'; do
+          for setting in '1280x720 game' '1366x768 game' '1366x768 city' '1366x768 economy' '1366x768 menu' \
+                         '1280x720 historical-game' '1366x768 historical-game' '1366x768 historical-city' \
+                         '1366x768 historical-event' '1366x768 historical-menu'; do
             read -r resolution view <<< "$setting"
             timeout 90s xvfb-run -a -s "-screen 0 1366x768x24" \
               .local/bin/godot --path . --rendering-driver opengl3 \
@@ -56,13 +71,18 @@ jobs:
           cp build/visual/city_1366x768.png docs/screenshots/after-city-1366.png
           cp build/visual/economy_1366x768.png docs/screenshots/after-economy-1366.png
           cp build/visual/menu_1366x768.png docs/screenshots/after-menu-1366.png
+          cp build/visual/historical-game_1280x720.png docs/screenshots/historical-game-1280.png
+          cp build/visual/historical-game_1366x768.png docs/screenshots/historical-game-1366.png
+          cp build/visual/historical-city_1366x768.png docs/screenshots/historical-city-1366.png
+          cp build/visual/historical-event_1366x768.png docs/screenshots/historical-event-1366.png
+          cp build/visual/historical-menu_1366x768.png docs/screenshots/historical-menu-1366.png
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs/screenshots
           if git diff --cached --quiet; then
             echo 'The rendered screenshots are unchanged.'
           else
-            git commit -m 'Capture rendered 1444 interface for visual review [skip ci]'
+            git commit -m 'Capture rendered historical-source slice for visual review [skip ci]'
             if ! git push origin "$GITHUB_REF_NAME" >build/visual/publish.log 2>&1; then
               echo "::error title=Screenshot publish failed::$(tail -n 3 build/visual/publish.log | tr '\n' ' ')"
               exit 1
