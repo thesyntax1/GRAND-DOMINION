@@ -113,6 +113,65 @@ foreach ($required in @($exe, $pck, $console)) {
     }
 }
 
+# The default-scene boot alone cannot prove that optional scenarios were
+# packed. Read the unencrypted Godot 4 PCK directory (not the source tree) and
+# require every independently loaded Britain resource in the actual export.
+# This uses only PowerShell/.NET, so local Windows builders need no Python.
+function Assert-ExportedScenarioData([string]$packPath) {
+    $stream = [System.IO.File]::OpenRead($packPath)
+    $reader = [System.IO.BinaryReader]::new($stream)
+    try {
+        $magic = $reader.ReadUInt32()
+        $format = $reader.ReadUInt32()
+        $major = $reader.ReadUInt32()
+        $minor = $reader.ReadUInt32()
+        [void]$reader.ReadUInt32() # Godot patch version
+        $flags = $reader.ReadUInt32()
+        $fileBase = $reader.ReadUInt64()
+        $directoryOffset = $reader.ReadUInt64()
+        if ($magic -ne 0x43504447 -or $format -ne 4 -or $major -ne 4 -or $minor -ne 8 -or ($flags -band 1) -ne 0) {
+            throw 'Unexpected or encrypted Godot PCK format; cannot audit scenario resources.'
+        }
+        if ($fileBase -lt 100 -or $directoryOffset -le $fileBase -or $directoryOffset -ge $stream.Length) {
+            throw 'The exported PCK directory offset is invalid.'
+        }
+        $stream.Position = [long]$directoryOffset
+        $fileCount = $reader.ReadUInt32()
+        if ($fileCount -lt 10 -or $fileCount -gt 20000) { throw 'Unexpected exported PCK file count.' }
+        $entries = @{}
+        for ($index = 0; $index -lt $fileCount; $index++) {
+            $pathLength = $reader.ReadUInt32()
+            if ($pathLength -lt 1 -or $pathLength -gt 8192) { throw 'Invalid PCK directory path length.' }
+            $bytes = $reader.ReadBytes([int]$pathLength)
+            if ($bytes.Length -ne $pathLength) { throw 'Truncated PCK directory path.' }
+            $path = [System.Text.Encoding]::UTF8.GetString($bytes).TrimEnd([char]0)
+            $offset = $reader.ReadUInt64()
+            $size = $reader.ReadUInt64()
+            if ($reader.ReadBytes(16).Length -ne 16) { throw 'Truncated PCK digest.' }
+            $entryFlags = $reader.ReadUInt32()
+            if ($size -gt 0 -and $fileBase + $offset + $size -le $directoryOffset -and ($entryFlags -band 2) -eq 0) {
+                $entries[$path] = $size
+            }
+        }
+        foreach ($path in @(
+            'data/scenarios/1444.json',
+            'data/maps/atlas_marmara_1444.json',
+            'data/scenarios/britain_1444.json',
+            'data/scenarios/britain_1444_cities.json',
+            'data/maps/atlas_britain_1444.json',
+            'data/naval/britain_polity_1444.json',
+            'data/events/britain_1444.json',
+            'data/historical/campaign_index.json'
+        )) {
+            if (-not $entries.ContainsKey($path)) { throw "Exported PCK is missing scenario data: $path" }
+        }
+        Write-Host "Exported PCK audit: $($entries.Count) files; all three scenario resources are present."
+    } finally {
+        $reader.Dispose()
+    }
+}
+Assert-ExportedScenarioData $pck
+
 # Smoke-test the actual exported game without looking at the source project.
 Push-Location $packageDir
 try {
