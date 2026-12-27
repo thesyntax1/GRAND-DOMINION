@@ -38,7 +38,7 @@ Godot 4.8 / GDScript ile geliştirilen, veri odaklı 2D strateji oyunu. **Varsay
 
 ## Windows'ta kur ve oyna
 
-**Güncel Living World v1 için:** [Windows Godot 4.8 CI test/export çalışmasının](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52161844861) `GRAND-DOMINION-windows-x64` artifact'ını indir; içindeki ZIP'i çıkarıp `GRAND-DOMINION.exe` dosyasını aç. `scripts/build-windows.ps1` Windows üzerinde **10 test paketi** çalıştırır, çevrimdışı EXE+PCK ve SHA-256 üretir. Güncel AI ve v7 antlaşmaları **bu artifact'tadır**; Windows başsız export gerçek hedef cihazda FPS/RAM testi değildir. [Ayrıntılı Windows kılavuzu](docs/WINDOWS.md).
+**Güncel Living World v1 için:** [Windows Godot 4.8 CI test/export çalışmasının](https://github.com/thesyntax1/GRAND-DOMINION/actions/runs/52162472990) `GRAND-DOMINION-windows-x64` artifact'ını indir; içindeki ZIP'i çıkarıp `GRAND-DOMINION.exe` dosyasını aç. `scripts/build-windows.ps1` Windows üzerinde **10 test paketi** çalıştırır, çevrimdışı EXE+PCK ve SHA-256 üretir. Güncel AI ve v7 antlaşmaları **bu artifact'tadır**; Windows başsız export gerçek hedef cihazda FPS/RAM testi değildir. [Ayrıntılı Windows kılavuzu](docs/WINDOWS.md).
 
 **Önceki Balance v1 başlatıcısı:** [Tek tıkla ZIP](downloads/GRAND-DOMINION-win64-launcher.zip) ve [SHA-256](downloads/GRAND-DOMINION-win64-launcher.zip.sha256) hâlâ arşivde; içindeki PCK **Living World v1'i içermez**. `KUR-VE-OYNA.cmd` ilk seferde doğrulanmış resmî Godot editör EXE'sini indirir, sonraki açılışlarda internetsizdir. Güncel antlaşmaları test etmek için üstteki çevrimdışı CI artifact'ını kullan.
 
