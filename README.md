@@ -8,7 +8,9 @@ Godot 4.8 / GDScript ile geliştirilen, veri odaklı 2D strateji oyunu. **Varsay
 
 [Önce/sonra görselleri, değişen dosyalar ve doğrulama sınırları](docs/VISUAL-REDESIGN.md) · [1366×768 ekonomi ekranı](docs/screenshots/after-economy-1366.png)
 
-**Yeni kaynak dilimi:** menüdeki senaryo seçicisinden *Boğazlar · kaynak dilimi* seç. Yalnız Osmanlı/Bizans'ın 1444'ü kapsayan **yaklaşık dönemsel** Cliopatria poligonları, modern Natural Earth kıyı/ADM1 hücreleriyle kesiştirilmiştir; örnek olaylar açıkça **kurgusal alternatif simülasyon** olarak işaretlidir. Kaynak boşluğu bilerek sahipsizdir; boğaz otomatik kara yolu değildir. Bu veri **Seshat Global History Databank / Cliopatria contributors, v0.2.2, CC BY 4.0** kaynaklı kesilmiş/sadeleştirilmiş türevdir ([kaynak](https://github.com/Seshat-Global-History-Databank/cliopatria), [lisans](https://creativecommons.org/licenses/by/4.0/), [türetme ve sınırlar](tools/historical/README.md)); modern Natural Earth Vector kamu malıdır. Kayıtlar varsayılan seferinkinden ayrı tutulur.
+**Yeni kaynak dilimi:** menüdeki senaryo seçicisinden *Boğazlar · kaynak dilimi* seç. Yalnız Osmanlı/Bizans'ın 1444'ü kapsayan **yaklaşık dönemsel** Cliopatria poligonları, modern Natural Earth kıyı/ADM1 hücreleriyle kesiştirilmiştir; örnek olaylar açıkça **kurgusal alternatif simülasyon** olarak işaretlidir. Kaynak boşluklarına oyunda sahiplik **atanmaz**; bu, tarihsel sahipsizlik iddiası değildir. Boğaz otomatik kara yolu değildir. Bu veri **Seshat Global History Databank / Cliopatria contributors, v0.2.2, CC BY 4.0** kaynaklı kesilmiş/sadeleştirilmiş türevdir ([kaynak](https://github.com/Seshat-Global-History-Databank/cliopatria), [lisans](https://creativecommons.org/licenses/by/4.0/), [türetme ve sınırlar](tools/historical/README.md)); modern Natural Earth Vector kamu malıdır. Kayıtlar varsayılan seferinkinden ayrı tutulur.
+
+[Boğazlar gerçek Godot görüntüsü: 1280×720](docs/screenshots/historical-game-1280.png) · [1366×768](docs/screenshots/historical-game-1366.png) · [önce/sonra kadraj karşılaştırması ve testler](docs/HISTORICAL-WORLD-FOUNDATION.md)
 
 ## Oynanabilir sistemler
 
