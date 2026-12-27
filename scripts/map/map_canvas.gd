@@ -23,6 +23,7 @@ var focus_country_id: String = ""
 var selected_id: String = ""
 var hovered_id: String = ""
 var command_source_id: String = ""
+var view_mode: String = "political"  # political | unrest; preview map always remains political
 var zoom: float = 1.0
 var pan: Vector2 = Vector2.ZERO
 
@@ -82,6 +83,13 @@ func configure(world: WorldState, is_preview: bool = false) -> void:
 
 func set_focus_country(country_id: String) -> void:
     focus_country_id = country_id
+    queue_redraw()
+
+
+func set_view_mode(mode: String) -> void:
+    if mode not in ["political", "unrest"]:
+        return
+    view_mode = mode
     queue_redraw()
 
 
@@ -208,6 +216,8 @@ func _draw() -> void:
         var fill: Color = color.darkened(0.16)
         if preview_mode and str(province["owner"]) != focus_country_id:
             fill = fill.darkened(0.42)
+        elif not preview_mode and view_mode == "unrest":
+            fill = Color("#508e79").lerp(Color("#b54443"), float(province["unrest"]) / 100.0)
         elif not preview_mode and str(province["owner"]) == state.player_country_id:
             fill = fill.lightened(0.08)
         if id == hovered_id or id == selected_id:

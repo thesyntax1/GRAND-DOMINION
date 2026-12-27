@@ -8,9 +8,10 @@ signal month_advanced
 signal values_changed
 signal military_event(report: Dictionary)
 signal war_event(report: Dictionary)
+signal strategy_event(report: Dictionary)
 
 const SCENARIO_PATH := "res://data/scenarios/1444.json"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
 const RECRUIT_SIZE := 1000
 const RECRUIT_COST := 20
 const ARMY_UPKEEP_PER_THOUSAND := 0.8
@@ -26,6 +27,7 @@ var provinces: Dictionary = {}
 var routes: Dictionary = {}  # province_id -> {neighbor_id: "land" | "strait"}
 var armies: Dictionary = {}  # aN -> {owner, province, soldiers, destination, days_left}
 var diplomacy: WarDirector = WarDirector.new()
+var strategy: StrategyDirector = StrategyDirector.new()
 var next_army_id: int = 1
 var country_order: Array[String] = []
 var province_order: Array[String] = []
@@ -90,6 +92,7 @@ func load_campaign() -> bool:
     player_country_id = country_order[0]
     diplomacy.wars.clear()
     diplomacy.truces.clear()
+    strategy.seed(self)
     _seed_armies()
     return true
 
@@ -184,21 +187,33 @@ func country_population(country_id: String) -> int:
 func monthly_balance(country_id: String) -> Dictionary:
     var country: Dictionary = countries.get(country_id, {})
     if country.is_empty():
-        return {"income": 0.0, "expenses": 0.0, "net": 0.0}
+        return {"tax": 0.0, "trade": 0.0, "income": 0.0, "expenses": 0.0, "net": 0.0}
     var owned: Array[Dictionary] = get_country_provinces(country_id)
     if owned.is_empty():
-        return {"income": 0.0, "expenses": 0.0, "net": 0.0}
-    var production: float = 0.0
+        return {"tax": 0.0, "trade": 0.0, "income": 0.0, "expenses": 0.0, "net": 0.0}
+    var taxable_production: float = 0.0
+    var fort_upkeep: float = 0.0
     for province in owned:
-        production += float(province["production"]) * (1.0 + float(province["infrastructure"]) * 0.18)
+        var unrest_factor: float = 1.0 - float(province["unrest"]) * 0.005
+        taxable_production += (
+            float(province["production"]) * (1.0 + float(province["infrastructure"]) * 0.18) * unrest_factor
+        )
+        fort_upkeep += float(province["fort"]) * 0.5
     var stability_factor: float = maxf(0.4, float(country["stability"]) / 100.0)
-    var income: float = snappedf(production * float(country["tax_rate"]) / 100.0 * stability_factor, 0.1)
-    var expenses: float = 1.5 + owned.size() * 0.8
+    var exhaustion_factor: float = 1.0 - float(country["exhaustion"]) * 0.003
+    var taxes: float = snappedf(
+        taxable_production * float(country["tax_rate"]) / 100.0 * stability_factor * exhaustion_factor, 0.1
+    )
+    var trade: float = strategy.trade_income(self, country_id)
+    var income: float = snappedf(taxes + trade, 0.1)
+    var expenses: float = 1.5 + owned.size() * 0.8 + fort_upkeep
     for army in armies.values():
         if str(army["owner"]) == country_id:
             expenses += float(army["soldiers"]) / 1000.0 * ARMY_UPKEEP_PER_THOUSAND
     expenses = snappedf(expenses, 0.1)
-    return {"income": income, "expenses": expenses, "net": snappedf(income - expenses, 0.1)}
+    return {
+        "tax": taxes, "trade": trade, "income": income, "expenses": expenses, "net": snappedf(income - expenses, 0.1)
+    }
 
 
 func set_tax_rate(country_id: String, rate: int) -> bool:
@@ -324,7 +339,8 @@ func army_supply(army_id: String) -> float:
         connection *= 0.85
     if float(countries[country_id]["treasury"]) < 0.0:
         connection *= 0.8
-    return clampf(capacity_factor * connection, 0.2, 1.0)
+    var logistics: float = 1.0 + float(strategy.tech(countries[country_id], "military")) * 0.03
+    return clampf(capacity_factor * connection * logistics, 0.2, 1.0)
 
 
 func _supply_connected(country_id: String, location: String) -> bool:
@@ -350,14 +366,24 @@ func local_defense(province_id: String) -> int:
     if not provinces.has(province_id):
         return 0
     var province: Dictionary = provinces[province_id]
-    return maxi(350, mini(1500, roundi(float(province["population"]) / 130.0) + int(province["infrastructure"]) * 120))
+    var militia: int = maxi(
+        350, mini(1500, roundi(float(province["population"]) / 130.0) + int(province["infrastructure"]) * 120)
+    )
+    return militia + int(province["fort"]) * 300
 
 
 func defense_multiplier(province_id: String) -> float:
     if not provinces.has(province_id):
         return 0.0
     var province: Dictionary = provinces[province_id]
-    return float(TERRAIN_DEFENSE[province["terrain"]]) * (1.0 + float(province["infrastructure"]) * 0.04)
+    var owner: Dictionary = countries[province["owner"]]
+    return (
+        float(TERRAIN_DEFENSE[province["terrain"]])
+        * (1.0 + float(province["infrastructure"]) * 0.04)
+        * (1.0 + float(province["fort"]) * 0.22)
+        * (1.0 + float(strategy.tech(owner, "military")) * 0.08)
+        * (1.0 - float(owner["exhaustion"]) * 0.002)
+    )
 
 
 func order_preview(army_id: String, target_id: String) -> Dictionary:
@@ -424,6 +450,7 @@ func advance_day() -> void:
         month_advanced.emit()
     _advance_armies()
     diplomacy.expire_truces(self)
+    strategy.expire_pacts(self)
     diplomacy.run_weekly_ai(self)
     day_advanced.emit()
 
@@ -495,7 +522,12 @@ func battle_forecast(army_id: String, target: String) -> Dictionary:
     var defender_id: String = army_at(target)
     var defender_troops: int = int(armies[defender_id]["soldiers"]) if defender_id != "" else 0
     var militia: int = local_defense(target)
-    var attack_power: float = float(army["soldiers"]) * army_supply(army_id) * (0.76 if route == "strait" else 0.88)
+    var attacker: Dictionary = countries[army["owner"]]
+    var training: float = 1.0 + float(strategy.tech(attacker, "military")) * 0.12
+    var morale: float = 1.0 - float(attacker["exhaustion"]) * 0.003
+    var attack_power: float = (
+        float(army["soldiers"]) * army_supply(army_id) * (0.76 if route == "strait" else 0.88) * training * morale
+    )
     var defender_supply: float = army_supply(defender_id) if defender_id != "" else 1.0
     return {
         "attack_power": attack_power,
@@ -551,7 +583,9 @@ func _resolve_battle(army_id: String, target: String) -> void:
         "defender_retreat": defender_retreat
     }
     _publish_military_report(report)
+    strategy.battle_losses(self, report)
     diplomacy.record_battle(self, report)
+    values_changed.emit()
 
 
 func _retreat_army(army_id: String, from_id: String) -> String:
@@ -600,16 +634,29 @@ func to_save_data() -> Dictionary:
     for id in country_order:
         var country: Dictionary = countries[id]
         country_changes[id] = {
-            "treasury": float(country["treasury"]),
+            "treasury": _save_decimal(float(country["treasury"])),
             "tax_rate": int(country["tax_rate"]),
-            "stability": float(country["stability"])
+            "stability": _save_decimal(float(country["stability"])),
+            "knowledge": _save_decimal(float(country["knowledge"])),
+            "technology":
+            {
+                "military": strategy.tech(country, "military"),
+                "commerce": strategy.tech(country, "commerce"),
+                "civic": strategy.tech(country, "civic")
+            },
+            "policy": str(country["policy"]),
+            "policy_until": int(country["policy_until"]),
+            "exhaustion": _save_decimal(float(country["exhaustion"]))
         }
     for id in province_order:
         var province: Dictionary = provinces[id]
         province_changes[id] = {
             "owner": str(province["owner"]),
             "population": int(province["population"]),
-            "infrastructure": int(province["infrastructure"])
+            "infrastructure": int(province["infrastructure"]),
+            "unrest": _save_decimal(float(province["unrest"])),
+            "revolt_until": int(province["revolt_until"]),
+            "fort": int(province["fort"])
         }
     for id in armies:
         var army: Dictionary = armies[id]
@@ -631,12 +678,18 @@ func to_save_data() -> Dictionary:
         "next_army_id": next_army_id,
         "wars": diplomacy.save_wars(),
         "truces": diplomacy.save_truces(),
+        "relations": strategy.relations.duplicate(true),
+        "trade_pacts": strategy.trade_pacts.duplicate(true),
+        "gift_cooldowns": strategy.gift_cooldowns.duplicate(true),
     }
 
 
 func apply_save_data(data: Dictionary) -> bool:
-    var version: int = int(data.get("save_version", -1))
-    if version not in [1, 2, SAVE_VERSION] or str(data.get("scenario_id", "")) != str(scenario.get("id", "")):
+    var raw_version: Variant = data.get("save_version", null)
+    if not _valid_int(raw_version, 1, SAVE_VERSION):
+        return false
+    var version: int = int(raw_version)
+    if str(data.get("scenario_id", "")) != str(scenario.get("id", "")):
         return false
     var saved_countries: Variant = data.get("countries", null)
     var saved_provinces: Variant = data.get("provinces", null)
@@ -646,7 +699,17 @@ func apply_save_data(data: Dictionary) -> bool:
     if saved_countries.size() != countries.size() or saved_provinces.size() != provinces.size():
         return false
     var saved_player: String = str(data.get("player_country_id", ""))
-    if not countries.has(saved_player):
+    if (
+        not countries.has(saved_player)
+        or not _valid_int(saved_date.get("year", null), 1444, 10000)
+        or not _valid_int(saved_date.get("month", null), 1, 12)
+        or not _valid_int(saved_date.get("elapsed_days", null), 0, 100000000)
+    ):
+        return false
+    var new_year: int = int(saved_date["year"])
+    var new_month: int = int(saved_date["month"])
+    var elapsed: int = int(saved_date["elapsed_days"])
+    if not _valid_int(saved_date.get("day", null), 1, _days_in_month(new_year, new_month)):
         return false
     for id in country_order:
         if not saved_countries.has(id) or not (saved_countries[id] is Dictionary):
@@ -656,6 +719,7 @@ func apply_save_data(data: Dictionary) -> bool:
             not _valid_number(change.get("treasury", null), -1000000000.0, 1000000000.0)
             or not _valid_int(change.get("tax_rate", null), 10, 45)
             or not _valid_number(change.get("stability", null), 0.0, 100.0)
+            or (version >= 4 and not strategy.validate_country(change, elapsed))
         ):
             return false
     for id in province_order:
@@ -666,28 +730,27 @@ func apply_save_data(data: Dictionary) -> bool:
             not countries.has(str(change.get("owner", "")))
             or not _valid_int(change.get("population", null), 0, 1000000000)
             or not _valid_int(change.get("infrastructure", null), 0, 5)
+            or (version >= 4 and not strategy.validate_province(change, elapsed))
         ):
             return false
-    if (
-        not _valid_int(saved_date.get("year", null), 1444, 10000)
-        or not _valid_int(saved_date.get("month", null), 1, 12)
-        or not _valid_int(saved_date.get("elapsed_days", null), 0, 100000000)
-    ):
-        return false
-    var new_year: int = int(saved_date["year"])
-    var new_month: int = int(saved_date["month"])
-    if not _valid_int(saved_date.get("day", null), 1, _days_in_month(new_year, new_month)):
-        return false
-
     var saved_armies: Variant = data.get("armies", null)
     var saved_wars: Variant = data.get("wars", null)
     var saved_truces: Variant = data.get("truces", null)
     if (
         (version >= 2 and not _saved_armies_valid(saved_armies, saved_provinces, data.get("next_army_id", null)))
         or (
-            version == SAVE_VERSION
-            and not diplomacy.validate_save(
-                self, saved_wars, saved_truces, saved_provinces, int(saved_date["elapsed_days"]), saved_player
+            version >= 3
+            and not diplomacy.validate_save(self, saved_wars, saved_truces, saved_provinces, elapsed, saved_player)
+        )
+        or (
+            version >= 4
+            and not strategy.validate_save(
+                self,
+                data.get("relations", null),
+                data.get("trade_pacts", null),
+                data.get("gift_cooldowns", null),
+                saved_wars,
+                elapsed
             )
         )
     ):
@@ -702,6 +765,20 @@ func apply_save_data(data: Dictionary) -> bool:
     for id in province_order:
         for field in ["owner", "population", "infrastructure"]:
             provinces[id][field] = saved_provinces[id][field]
+    strategy.seed(self)
+    if version >= 4:
+        for id in country_order:
+            for field in ["knowledge", "policy", "policy_until", "exhaustion"]:
+                countries[id][field] = saved_countries[id][field]
+            countries[id]["technology"] = {
+                "military": int(saved_countries[id]["technology"]["military"]),
+                "commerce": int(saved_countries[id]["technology"]["commerce"]),
+                "civic": int(saved_countries[id]["technology"]["civic"])
+            }
+        for id in province_order:
+            for field in ["unrest", "revolt_until", "fort"]:
+                provinces[id][field] = saved_provinces[id][field]
+        strategy.restore(data)
     player_country_id = saved_player
     year = new_year
     month = new_month
@@ -767,7 +844,11 @@ func _saved_armies_valid(saved: Variant, saved_provinces: Dictionary, raw_next_i
 
 
 func _apply_monthly_change() -> void:
-    # Months, not days, perform economy/population/supply attrition work.
+    # One deterministic monthly transition: budget, demography, attrition,
+    # reactive army AI, then unrest/policy/research/trade AI. No daily AI scan.
+    var player: Dictionary = player_country()
+    var previous_stability: float = float(player["stability"])
+    var previous_knowledge: float = float(player["knowledge"])
     for id in country_order:
         var country: Dictionary = countries[id]
         var balance: Dictionary = monthly_balance(id)
@@ -776,19 +857,17 @@ func _apply_monthly_change() -> void:
         var stability_delta: float = 0.08 if rate <= 30 else -0.08 * float(rate - 30)
         if rate <= 20:
             stability_delta = 0.35
-        var previous_stability: float = float(country["stability"])
-        country["stability"] = snappedf(clampf(previous_stability + stability_delta, 0.0, 100.0), 0.01)
+        country["stability"] = snappedf(clampf(float(country["stability"]) + stability_delta, 0.0, 100.0), 0.01)
         if id == player_country_id:
-            last_monthly_report = {
-                "net": balance["net"],
-                "stability_delta": snappedf(float(country["stability"]) - previous_stability, 0.01),
-                "attrition": 0
-            }
+            last_monthly_report = {"net": balance["net"], "trade": balance["trade"], "attrition": 0}
     for province_id in province_order:
         var province: Dictionary = provinces[province_id]
         var country: Dictionary = countries[province["owner"]]
-        var growth: float = 0.000006 * float(country["stability"])
-        province["population"] = roundi(float(province["population"]) * (1.0 + growth))
+        var unrest_factor: float = 1.0 - float(province["unrest"]) * 0.006
+        var exhaustion_factor: float = 1.0 - float(country["exhaustion"]) * 0.004
+        var civic_factor: float = 1.0 + float(strategy.tech(country, "civic")) * 0.08
+        var growth: float = 0.000006 * float(country["stability"]) * unrest_factor * exhaustion_factor * civic_factor
+        province["population"] = mini(1000000000, roundi(float(province["population"]) * (1.0 + growth)))
     for id in armies.keys():
         var army_id: String = str(id)
         var factor: float = army_supply(army_id)
@@ -802,7 +881,18 @@ func _apply_monthly_change() -> void:
         if int(army["soldiers"]) == 0:
             armies.erase(army_id)
     diplomacy.recruit_monthly(self)
+    var revolts: Array[String] = strategy.monthly_tick(self)
+    last_monthly_report["stability_delta"] = snappedf(float(player["stability"]) - previous_stability, 0.01)
+    last_monthly_report["knowledge_delta"] = snappedf(float(player["knowledge"]) - previous_knowledge, 0.1)
+    last_monthly_report["exhaustion"] = float(player["exhaustion"])
+    last_monthly_report["revolts"] = revolts
     values_changed.emit()
+
+
+static func _save_decimal(value: float) -> float:
+    # JSON serializes rounded decimal text, not the in-memory result of
+    # snappedf. Normalize first so disk checkpoints compare exactly to memory.
+    return float("%.2f" % value)
 
 
 static func _valid_number(value: Variant, minimum: float, maximum: float) -> bool:

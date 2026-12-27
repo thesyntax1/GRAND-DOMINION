@@ -15,5 +15,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install pinned Godot 4.8
         run: ./scripts/install-godot.sh
-      - name: Import, boot, and test campaign, war, and AI
+      - name: Import, boot, and test campaign, war, economy, strategy, AI, saves and UI
         run: ./scripts/check-godot.sh

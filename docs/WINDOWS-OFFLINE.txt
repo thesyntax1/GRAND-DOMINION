@@ -10,4 +10,6 @@ Kayitlar genellikle
 %APPDATA%\Godot\app_userdata\GRAND DOMINION\saves\campaign_1.json
 yolundadir. Godot ve arayuz fontu lisanslari Licenses klasorundedir.
 
-Bu ilk 1444 prototipidir. Grafik FPS/RAM hedef cihazda olculmedi.
+1444 seferi: vergi, arastirma, ticaret, diplomasi, kale, halk huzuru ve
+savas. Oyun icinde DIVAN dugmesini ve eyalet panelini kullan.
+Grafik FPS/RAM hedef cihazda olculmedi.

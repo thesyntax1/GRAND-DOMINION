@@ -23,6 +23,8 @@ var _capital_label: Label
 var _stability_label: Label
 var _stability_bar: ProgressBar
 var _income_value: Label
+var _trade_value: Label
+var _exhaustion_label: Label
 var _expenses_value: Label
 var _net_value: Label
 var _tax_slider: HSlider
@@ -35,15 +37,25 @@ var _province_production: Label
 var _province_infrastructure: Label
 var _province_terrain: Label
 var _province_defense: Label
+var _province_unrest: Label
+var _province_fort: Label
 var _invest_button: Button
+var _fort_button: Button
+var _relief_button: Button
 var _army_summary: Label
 var _order_hint: Label
 var _recruit_button: Button
 var _order_button: Button
 var _war_summary: Label
 var _peace_hint: Label
+var _trade_hint: Label
 var _declare_button: Button
 var _peace_button: Button
+var _gift_button: Button
+var _trade_button: Button
+var _strategy_panel: StrategyPanel
+var _strategy_toggle: Button
+var _map_mode_button: Button
 var _status_label: Label
 var _speed_buttons: Dictionary = {}
 var _status_timer: Timer
@@ -64,6 +76,7 @@ func _ready() -> void:
     _build_time_bar()
     _build_military_panel()
     _build_diplomacy_panel()
+    _build_strategy_panel()
     _status_timer = Timer.new()
     _status_timer.one_shot = true
     _status_timer.wait_time = 3.0
@@ -75,6 +88,7 @@ func _ready() -> void:
     world.values_changed.connect(_refresh_values)
     world.military_event.connect(_on_military_event)
     world.war_event.connect(_on_war_event)
+    world.strategy_event.connect(_on_strategy_event)
     _map.province_selected.connect(_on_province_selected)
     _map.province_hovered.connect(_on_province_hovered)
     selected_province_id = str(world.player_country()["capital"])
@@ -113,6 +127,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
         KEY_ESCAPE:
             _set_speed(0)
             _show_status("Oyun duraklatıldı. Menüye dönmek için üstteki düğmeyi kullan.")
+        KEY_TAB, KEY_F:
+            _toggle_strategy()
+        KEY_M:
+            _toggle_map_mode()
         KEY_LEFT, KEY_A:
             _map.pan_by(Vector2(55, 0))
         KEY_RIGHT, KEY_D:
@@ -162,6 +180,13 @@ func _build_top_bar() -> void:
     _date_label = _top_metric(row, "TARİH")
     _treasury_label = _top_metric(row, "HAZİNE")
     _population_label = _top_metric(row, "NÜFUS")
+    _map_mode_button = UIStyle.button("HUZUR HARİTASI")
+    _map_mode_button.add_theme_font_size_override("font_size", 11)
+    _map_mode_button.pressed.connect(_toggle_map_mode)
+    row.add_child(_map_mode_button)
+    _strategy_toggle = UIStyle.button("DİVAN")
+    _strategy_toggle.pressed.connect(_toggle_strategy)
+    row.add_child(_strategy_toggle)
     var save: Button = UIStyle.button("KAYDET")
     save.pressed.connect(_save_game)
     row.add_child(save)
@@ -189,7 +214,7 @@ func _build_country_panel() -> void:
     card.offset_bottom = -90
     add_child(card)
     var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 9)
+    column.add_theme_constant_override("separation", 7)
     card.add_child(column)
     column.add_child(UIStyle.label("DEVLET DİVANI", 11, UIStyle.GOLD))
     _country_full_name = UIStyle.label("", 18, UIStyle.TEXT, true)
@@ -209,10 +234,13 @@ func _build_country_panel() -> void:
     _stability_bar.add_theme_stylebox_override("background", UIStyle.box(UIStyle.INK, Color.TRANSPARENT, 4, 0))
     _stability_bar.add_theme_stylebox_override("fill", UIStyle.box(UIStyle.GOLD_SOFT, Color.TRANSPARENT, 4, 0))
     column.add_child(_stability_bar)
+    _exhaustion_label = UIStyle.label("", 11, UIStyle.MUTED)
+    column.add_child(_exhaustion_label)
     column.add_child(UIStyle.spacer(5))
     column.add_child(UIStyle.label("AYLIK BÜTÇE", 11, UIStyle.GOLD))
-    _income_value = _stat_row(column, "Vergi geliri")
-    _expenses_value = _stat_row(column, "Yönetim + ordu")
+    _income_value = _stat_row(column, "Vergi")
+    _trade_value = _stat_row(column, "Ticaret")
+    _expenses_value = _stat_row(column, "Giderler")
     column.add_child(UIStyle.divider())
     _net_value = _stat_row(column, "Bilanço")
     column.add_child(UIStyle.spacer(8))
@@ -249,9 +277,15 @@ func _build_province_panel() -> void:
     card.offset_top = 90
     card.offset_bottom = -90
     add_child(card)
+    var scroll := ScrollContainer.new()
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+    scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+    scroll.follow_focus = true
+    card.add_child(scroll)
     var column := VBoxContainer.new()
-    column.add_theme_constant_override("separation", 10)
-    card.add_child(column)
+    column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    column.add_theme_constant_override("separation", 7)
+    scroll.add_child(column)
     column.add_child(UIStyle.label("EYALET KAYDI", 11, UIStyle.GOLD))
     _province_title = UIStyle.label("", 22, UIStyle.TEXT, true)
     _province_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -265,21 +299,23 @@ func _build_province_panel() -> void:
     _province_infrastructure = _stat_row(column, "Altyapı")
     _province_terrain = _stat_row(column, "Arazi")
     _province_defense = _stat_row(column, "Yerel savunma")
-    _province_defense.tooltip_text = (
-        "Yerel savunma her savaşta nüfus/altyapıdan hesaplanır; " + "x katsayısı araziyi içerir."
-    )
-    column.add_child(UIStyle.spacer(8))
+    _province_defense.tooltip_text = "Arazi, altyapı, kale ve askerî teknoloji savunmayı etkiler."
+    _province_unrest = _stat_row(column, "Huzursuzluk")
+    _province_fort = _stat_row(column, "Kale")
     var explanation: Label = UIStyle.label(
-        "Altyapı yatırımı üretimi artırır. Maliyeti hazineden ödenir.", 12, UIStyle.MUTED
+        "Altyapı geliri, kale savunmayı; yardım halkın huzurunu artırır.", 11, UIStyle.MUTED
     )
     explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(explanation)
     _invest_button = UIStyle.button("ALTYAPI YATIRIMI", true)
     _invest_button.pressed.connect(_invest_selected)
     column.add_child(_invest_button)
-    var expand := Control.new()
-    expand.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    column.add_child(expand)
+    _fort_button = UIStyle.button("KALE İNŞA ET")
+    _fort_button.pressed.connect(_fort_selected)
+    column.add_child(_fort_button)
+    _relief_button = UIStyle.button("HALKA YARDIM")
+    _relief_button.pressed.connect(_relieve_selected)
+    column.add_child(_relief_button)
     column.add_child(UIStyle.divider())
     var hint: Label = UIStyle.label(
         "Ordu seç: kendi eyaletine tıkla\nHedef seç: komşu eyalete tıkla\nKaydır: sürükle  ·  Yakınlaştır: teker",
@@ -378,7 +414,7 @@ func _build_diplomacy_panel() -> void:
     card.offset_left = 264
     card.offset_right = -332
     card.offset_top = 90
-    card.offset_bottom = 189
+    card.offset_bottom = 266
     add_child(card)
     var column := VBoxContainer.new()
     column.add_theme_constant_override("separation", 4)
@@ -405,6 +441,33 @@ func _build_diplomacy_panel() -> void:
     _peace_hint = UIStyle.label("", 10, UIStyle.MUTED)
     _peace_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     column.add_child(_peace_hint)
+    var exchanges := HBoxContainer.new()
+    exchanges.add_theme_constant_override("separation", 8)
+    column.add_child(exchanges)
+    _gift_button = UIStyle.button("ELÇİ GÖNDER  ·  15 D")
+    _gift_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _gift_button.pressed.connect(_send_gift)
+    exchanges.add_child(_gift_button)
+    _trade_button = UIStyle.button("TİCARET ANLAŞMASI  ·  20 D", true)
+    _trade_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _trade_button.pressed.connect(_sign_trade)
+    exchanges.add_child(_trade_button)
+    _trade_hint = UIStyle.label("", 10, UIStyle.MUTED)
+    _trade_hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    column.add_child(_trade_hint)
+
+
+func _build_strategy_panel() -> void:
+    _strategy_panel = StrategyPanel.new()
+    _strategy_panel.configure(world)
+    _strategy_panel.anchor_right = 1.0
+    _strategy_panel.offset_left = 264
+    _strategy_panel.offset_right = -332
+    _strategy_panel.offset_top = 276
+    _strategy_panel.offset_bottom = 475
+    _strategy_panel.visible = false
+    _strategy_panel.close_requested.connect(_toggle_strategy)
+    add_child(_strategy_panel)
 
 
 func _stat_row(column: VBoxContainer, title: String) -> Label:
@@ -452,7 +515,12 @@ func _refresh_values() -> void:
     _refresh_date()
     _stability_label.text = "İstikrar  %d / 100" % roundi(float(country["stability"]))
     _stability_bar.value = float(country["stability"])
-    _income_value.text = "+%.1f" % float(balance["income"])
+    _exhaustion_label.text = "Savaş yorgunluğu  %d / 100" % roundi(float(country["exhaustion"]))
+    _exhaustion_label.tooltip_text = (
+        "Savaş ve kayıplar yorgunluk biriktirir; barışta azalır. " + "Gelir, huzur ve ordu gücünü etkiler."
+    )
+    _income_value.text = "+%.1f" % float(balance["tax"])
+    _trade_value.text = "+%.1f" % float(balance["trade"])
     _expenses_value.text = "−%.1f" % float(balance["expenses"])
     _net_value.text = "%+.1f duka" % float(balance["net"])
     var rate: int = int(country["tax_rate"])
@@ -488,6 +556,13 @@ func _refresh_province() -> void:
         "%.1f" % (float(province["production"]) * (1.0 + float(province["infrastructure"]) * 0.18))
     )
     _province_infrastructure.text = "%d / 5" % int(province["infrastructure"])
+    _province_fort.text = "%d / %d" % [int(province["fort"]), StrategyDirector.MAX_FORT]
+    var unrest: float = float(province["unrest"])
+    _province_unrest.text = "%d / 100" % roundi(unrest)
+    _province_unrest.tooltip_text = (
+        "75 puanda yerel ayaklanma: nüfus, altyapı ve istikrar kaybı. "
+        + "Huzursuzluk vergiyi ve nüfus artışını da azaltır."
+    )
     var terrain: Dictionary = {
         "urban": "Kent",
         "plains": "Ova",
@@ -515,6 +590,15 @@ func _refresh_province() -> void:
         _invest_button.tooltip_text = "Bu yatırım için hazineniz yetersiz."
     else:
         _invest_button.tooltip_text = "Altyapı, aylık üretimi artırır."
+    var fort_cost: int = world.strategy.fort_cost(province)
+    _fort_button.disabled = not owned or fort_cost < 0 or float(world.player_country()["treasury"]) < fort_cost
+    _fort_button.text = "KALE AZAMİ" if fort_cost < 0 else "KALE KUR  ·  %d DUKA" % fort_cost
+    _fort_button.tooltip_text = (
+        "Her seviye +300 yerel savunma, +%22 savunma; aylık 0,5 duka bakım. " + "Yalnız kendi eyaletinde."
+    )
+    _relief_button.disabled = not world.strategy.can_relieve(world, selected_province_id)
+    _relief_button.text = "HALKA YARDIM  ·  %d DUKA" % int(StrategyDirector.RELIEF_COST)
+    _relief_button.tooltip_text = "15+ huzursuzlukta −32 puan; ayaklanma sonrası beklemeyi bitirir."
 
 
 func _refresh_military() -> void:
@@ -567,12 +651,19 @@ func _refresh_military() -> void:
         if preview["kind"] == "attack":
             var defender_id: String = world.army_at(selected_province_id)
             var troops: int = int(world.armies[defender_id]["soldiers"]) if defender_id != "" else 0
+            var forecast: Dictionary = world.battle_forecast(selected_army_id, selected_province_id)
             _order_button.tooltip_text = (
                 (
-                    "Varışta savaş: savunan %d asker + %d yerel savunma, arazi/altyapı x%.2f. "
-                    + "İkmal ve geçit saldırı gücünü etkiler."
+                    "Şimdiki tahmin: saldırı %.0f / savunma %.0f; savunan %d asker + %d yerel, "
+                    + "arazi/kale/teknoloji x%.2f. Varışa kadar güçler değişebilir."
                 )
-                % [troops, world.local_defense(selected_province_id), world.defense_multiplier(selected_province_id)]
+                % [
+                    forecast["attack_power"],
+                    forecast["defense_power"],
+                    troops,
+                    world.local_defense(selected_province_id),
+                    world.defense_multiplier(selected_province_id)
+                ]
             )
         else:
             _order_button.tooltip_text = "Dost eyalete varınca ordular birleşir."
@@ -595,6 +686,12 @@ func _refresh_diplomacy() -> void:
         _peace_button.tooltip_text = "Barış için savaşta olduğun bir devlet seç."
         _peace_hint.text = "Savaş olmadan yabancı eyalete saldırı emri verilemez."
         _peace_hint.tooltip_text = _peace_hint.text
+        _gift_button.disabled = true
+        _trade_button.disabled = true
+        _gift_button.tooltip_text = "Bir yabancı devlet seç."
+        _trade_button.tooltip_text = "Ticaret için yabancı komşu seç."
+        _trade_hint.text = "Elçi: ilişki +20  ·  anlaşma: 360 gün gelir."
+        _trade_hint.tooltip_text = _trade_hint.text
         return
     var name: String = str(world.countries[target]["name"])
     var declaration: Dictionary = world.diplomacy.war_preview(world, target)
@@ -634,6 +731,14 @@ func _refresh_diplomacy() -> void:
         )
     _war_summary.tooltip_text = _war_summary.text
     _peace_hint.tooltip_text = _peace_hint.text
+    var gift: Dictionary = world.strategy.gift_preview(world, target)
+    var trade: Dictionary = world.strategy.trade_preview(world, target)
+    _gift_button.disabled = not gift["allowed"]
+    _trade_button.disabled = not trade["allowed"]
+    _gift_button.tooltip_text = str(gift["reason"])
+    _trade_button.tooltip_text = str(trade["reason"])
+    _trade_hint.text = "İlişki %+d  ·  %s" % [world.strategy.relation(world.player_country_id, target), trade["reason"]]
+    _trade_hint.tooltip_text = _trade_hint.text + " Elçi: " + str(gift["reason"])
 
 
 func _on_province_selected(id: String) -> void:
@@ -666,6 +771,9 @@ func _on_month_advanced() -> void:
         )
         if int(report.get("attrition", 0)) > 0:
             message += "  ·  İkmal kaybı: %d" % report["attrition"]
+        if report.get("revolts", []).size() > 0:
+            message += "  ·  Ayaklanma: %d eyalet" % report["revolts"].size()
+        message += "  ·  Ticaret: +%.1f  ·  Yorgunluk: %.0f" % [report["trade"], report["exhaustion"]]
         _show_status(message)
 
 
@@ -701,9 +809,12 @@ func _on_war_event(report: Dictionary) -> void:
     var target: String = str(report["target"])
     match str(report["type"]):
         "declared":
-            _show_status(
+            var message: String = (
                 "%s ile savaş başladı. Sınırdaki ordular karşı hamle yapabilir." % world.countries[target]["name"]
             )
+            if bool(report.get("broke_pact", false)):
+                message += " Ticaret bozuldu: −5 istikrar."
+            _show_status(message)
         "peace":
             _show_status(
                 (
@@ -724,6 +835,12 @@ func _on_war_event(report: Dictionary) -> void:
                 _show_status("%s devleti topraksız kaldı; savaş sona erdi." % world.countries[target]["name"])
 
 
+func _on_strategy_event(report: Dictionary) -> void:
+    var message: String = StrategyPanel.event_message(world, report)
+    if message != "":
+        _show_status(message)
+
+
 func _on_tax_changed(value: float) -> void:
     if world.set_tax_rate(world.player_country_id, int(value)):
         _show_status("Vergi oranı %%%d oldu; yeni aylık bilanço hesaplandı." % int(value))
@@ -732,6 +849,14 @@ func _on_tax_changed(value: float) -> void:
 func _invest_selected() -> void:
     if world.invest_in_province(selected_province_id):
         _show_status("%s eyaletinde altyapı geliştirildi." % world.provinces[selected_province_id]["name"])
+
+
+func _fort_selected() -> void:
+    world.strategy.build_fort(world, selected_province_id)
+
+
+func _relieve_selected() -> void:
+    world.strategy.relieve(world, selected_province_id)
 
 
 func _recruit_selected() -> void:
@@ -770,6 +895,40 @@ func _offer_selected_peace() -> void:
     if world.diplomacy.offer_peace(world, diplomatic_country_id):
         _refresh_diplomacy()
         _refresh_military()
+
+
+func _send_gift() -> void:
+    world.strategy.send_gift(world, diplomatic_country_id)
+
+
+func _sign_trade() -> void:
+    world.strategy.sign_trade(world, diplomatic_country_id)
+
+
+func _toggle_strategy() -> void:
+    _strategy_panel.visible = not _strategy_panel.visible
+    UIStyle.style_button(_strategy_toggle, _strategy_panel.visible)
+    _show_status(
+        (
+            "Strateji divanı açık: araştırma ve politika kararları."
+            if _strategy_panel.visible
+            else "Strateji divanı kapatıldı."
+        )
+    )
+
+
+func _toggle_map_mode() -> void:
+    _map.set_view_mode("unrest" if _map.view_mode == "political" else "political")
+    _map_mode_button.text = "SİYASİ HARİTA" if _map.view_mode == "unrest" else "HUZUR HARİTASI"
+    UIStyle.style_button(_map_mode_button, _map.view_mode == "unrest")
+    _map_mode_button.add_theme_font_size_override("font_size", 11)
+    _show_status(
+        (
+            "Huzursuzluk haritası: açık yeşil sakin, koyu kırmızı isyan riski."
+            if _map.view_mode == "unrest"
+            else "Siyasi haritaya dönüldü."
+        )
+    )
 
 
 func _set_speed(value: int) -> void:
@@ -811,7 +970,7 @@ func _show_status(message: String) -> void:
 
 func _clear_status() -> void:
     if _status_label != null:
-        _status_label.text = "1444 • şematik atlas   ·   BOŞLUK: duraklat   ·   1/2/3/5: hız"
+        _status_label.text = "1444 • şematik atlas   ·   F: divan   ·   M: huzur haritası   ·   BOŞLUK: duraklat"
         _status_label.tooltip_text = _status_label.text
 
 

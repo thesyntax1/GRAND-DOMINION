@@ -25,6 +25,6 @@ Alternatif olarak Windows bilgisayarında kaynak depodan şu komutu çalıştır
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
 ```
 
-Betik resmî Godot Windows editörünü ve export şablonlarını sabitlenmiş SHA-256 özetleriyle doğrular; Windows üzerinde üç test paketini çalıştırır, oyunu dışa aktarır, başsız açılışını dener ve `dist/GRAND-DOMINION-windows-x64.zip` dosyasını oluşturur. İlk derlemede yaklaşık 1,35 GB şablon indirilir. ZIP dosyası ve özetleri Git'e eklenmez.
+Betik resmî Godot Windows editörünü ve export şablonlarını sabitlenmiş SHA-256 özetleriyle doğrular; Windows üzerinde beş test paketini çalıştırır (ekonomi/strateji, uzun sefer ve UI dahil), oyunu dışa aktarır, başsız açılışını dener ve `dist/GRAND-DOMINION-windows-x64.zip` dosyasını oluşturur. İlk derlemede yaklaşık 1,35 GB şablon indirilir. ZIP dosyası ve özetleri Git'e eklenmez.
 
 **Sınır:** Bu, kuşatma/donanma/tam diplomasi içermeyen bölgesel prototiptir. Windows CI başsız testi bile AMD A9-9420/Radeon R5/4 GB hedef cihazında grafik performans ölçümü yerine geçmez.

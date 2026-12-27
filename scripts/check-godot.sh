@@ -46,4 +46,8 @@ printf '\nAskeri hareket, savaş, ikmal ve kayıt testleri çalıştırılıyor.
 run_check --script res://tests/test_military.gd
 printf '\nSavaş ilanı, haftalık rakip hamleleri, barış ve kayıt testleri çalıştırılıyor...\n'
 run_check --script res://tests/test_war_ai.gd
+printf '\nEkonomi, araştırma, ticaret, siyaset, AI ve uzun sefer testleri çalıştırılıyor...\n'
+run_check --script res://tests/test_strategy.gd
+printf '\nStrateji arayüzü ve 23 devletin panel yerleşimi sınanıyor...\n'
+run_check --script res://tests/test_strategy_ui.gd
 printf '\nGodot 4.8 ve proje doğrulandı.\n'

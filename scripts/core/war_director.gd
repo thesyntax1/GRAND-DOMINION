@@ -1,7 +1,7 @@
 class_name WarDirector
 extends RefCounted
-## The small, explicit war layer of the prototype. No alliances, negotiated
-## peace terms or automated declarations: the player starts a border war; weekly AI reacts.
+## The explicit border-war layer. No alliances, negotiated peace or autonomous
+## declarations: the player starts a war and the opponent's weekly AI reacts.
 ## WorldState is passed to each operation so neither RefCounted owns the other.
 
 const MIN_PEACE_DAYS := 14
@@ -63,7 +63,10 @@ func declare_war(world: WorldState, target_id: String) -> bool:
     var key: String = pair_key(player, target_id)
     truces.erase(key)
     wars[key] = {"attacker": player, "defender": target_id, "start_day": world.elapsed_days, "score": 0}
-    world.war_event.emit({"type": "declared", "target": target_id, "attacker": player, "defender": target_id})
+    var broke_pact: bool = world.strategy.war_declared(world, player, target_id)
+    world.war_event.emit(
+        {"type": "declared", "target": target_id, "attacker": player, "defender": target_id, "broke_pact": broke_pact}
+    )
     world.values_changed.emit()
     return true
 
@@ -155,6 +158,7 @@ func _close_war(
     if outcome == "peace":
         until = world.elapsed_days + TRUCE_DAYS
         truces[key] = until
+    world.strategy.war_finished(world, a, b, outcome)
     world.war_event.emit(
         {
             "type": outcome,

@@ -86,10 +86,10 @@ func _test_attack_and_save() -> void:
     _check(state.diplomacy.declare_war(state, "byzantium"), "war declaration precedes a battle")
     var travel: int = int(state.order_preview(id, "constantinople")["days"])
     _check(state.issue_order(id, "constantinople"), "player orders a neighboring attack")
-    _check(SaveManager.save_campaign(state, TEST_SAVE), "version 3 save during a march")
+    _check(SaveManager.save_campaign(state, TEST_SAVE), "version 4 save during a march")
     var saved: String = FileAccess.get_file_as_string(TEST_SAVE)
     _check(
-        saved.contains('"save_version": 3') and not saved.contains('"parts"') and not saved.contains('"land_routes"'),
+        saved.contains('"save_version": 4') and not saved.contains('"parts"') and not saved.contains('"land_routes"'),
         "save includes armies but not static geometry or route graph"
     )
     var resumed: WorldState = SaveManager.load_campaign(TEST_SAVE)
@@ -157,7 +157,7 @@ func _test_attack_and_save() -> void:
     legacy.erase("next_army_id")
     _check(restored.apply_save_data(legacy), "version 1 campaign migrates instead of being discarded")
     _check(
-        restored.armies.size() == 23 and restored.to_save_data()["save_version"] == 3,
+        restored.armies.size() == 23 and restored.to_save_data()["save_version"] == 4,
         "legacy migration seeds troops and upgrades"
     )
 
