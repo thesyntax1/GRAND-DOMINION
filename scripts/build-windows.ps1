@@ -54,16 +54,31 @@ $templateDir = Join-Path $env:APPDATA 'Godot\export_templates\4.8.stable'
 New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
 $archive = [System.IO.Compression.ZipFile]::OpenRead($templateZip)
 try {
-    $names = @('windows_release_x86_64.exe', 'windows_release_x86_64.console.exe', 'windows_debug_x86_64.exe')
+    $required = @('windows_release_x86_64.exe', 'windows_debug_x86_64.exe')
+    # Godot accepts several console-wrapper suffixes next to the release template.
+    # Official archives need not use the same suffix as the exported .console.exe.
+    $wrappers = @(
+        'windows_release_x86_64.console.exe',
+        'windows_release_x86_64_console.exe',
+        'windows_release_x86_64 console.exe',
+        'windows_release_x86_64console.exe'
+    )
     $optional = @('libEGL.x86_64.dll', 'libGLESv2.x86_64.dll', 'accesskit.x86_64.dll')
-    foreach ($name in ($names + $optional)) {
+    $wrapperFound = $false
+    foreach ($name in ($required + $wrappers + $optional)) {
         $entry = $archive.Entries | Where-Object { $_.FullName.Replace('\', '/').EndsWith('/' + $name) } | Select-Object -First 1
         if (-not $entry) {
-            if ($names -contains $name) { throw "Godot template ZIP is missing $name." }
+            if ($required -contains $name) { throw "Godot template ZIP is missing $name." }
             continue
         }
         $destination = Join-Path $templateDir $name
         [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $destination, $true)
+        if ($wrappers -contains $name) { $wrapperFound = $true }
+        Write-Host "Installed export template: $name"
+    }
+    if (-not $wrapperFound) {
+        $available = ($archive.Entries | Where-Object { $_.Name -like 'windows_release_x86_64*' } | ForEach-Object { $_.Name }) -join ', '
+        throw "Godot template ZIP has no recognized Windows console wrapper. Available release files: $available"
     }
 } finally {
     $archive.Dispose()
