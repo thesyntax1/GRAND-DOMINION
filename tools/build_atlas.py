@@ -3,7 +3,7 @@
 
 Requires `pip install shapely==2.1.2` for authoring only. The game itself uses
 only Godot/GDScript and the generated JSON. Coastlines/lakes are Natural Earth
-110m public-domain data in tools/source; internal borders are Voronoi cells
+50m public-domain data in tools/source; internal borders are Voronoi cells
 from our own scenario seeds, NOT reconstructed historical borders.
 """
 
@@ -71,8 +71,8 @@ def feature_union(filename: str):
 def main() -> None:
     scenario = json.loads((ROOT / "data" / "scenarios" / "1444.json").read_text(encoding="utf-8"))
     seeds = scenario["provinces"]
-    land = feature_union("ne_110m_land.geojson")
-    lakes = feature_union("ne_110m_lakes.geojson")
+    land = feature_union("ne_50m_land.geojson")
+    lakes = feature_union("ne_50m_lakes.geojson")
     world_box = box(WEST, SOUTH, EAST, NORTH)
     active_land = land.intersection(THEATRE).difference(lakes)
 

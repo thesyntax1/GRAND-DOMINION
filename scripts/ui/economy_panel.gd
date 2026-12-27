@@ -146,10 +146,10 @@ func _metric(parent: HBoxContainer, title: String, tint: Color) -> Label:
 func _row(parent: VBoxContainer, caption: String, tint: Color = UIStyle.TEXT) -> Label:
     var row := HBoxContainer.new()
     parent.add_child(row)
-    var label: Label = UIStyle.label(caption, 12, UIStyle.MUTED)
+    var label: Label = UIStyle.label(caption, 13, UIStyle.MUTED)
     label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     row.add_child(label)
-    var value: Label = UIStyle.label("", 13, tint)
+    var value: Label = UIStyle.label("", 14, tint)
     value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     row.add_child(value)
     return value

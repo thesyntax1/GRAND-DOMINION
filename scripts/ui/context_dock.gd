@@ -4,7 +4,7 @@ extends PanelContainer
 ## permanent diplomacy and army command panels.
 
 const TABS := {
-    "province": "EYALET", "cities": "ŞEHİRLER", "army": "ORDU", "diplomacy": "DİPLOMASİ", "economy": "EKONOMİ"
+    "province": "EYALETLER", "cities": "ŞEHİRLER", "army": "ORDU", "diplomacy": "DİPLOMASİ", "economy": "EKONOMİ"
 }
 
 var pages: Dictionary = {}

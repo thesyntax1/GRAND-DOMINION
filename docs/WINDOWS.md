@@ -2,7 +2,7 @@
 
 **1444 oynanabilir bölgesel prototip · Windows 10/11 64 bit · Godot 4.8 Compatibility (2D)**
 
-Oyunda harita ana alandır: üstte `DEVLET` bütçesini açar; sağda `EYALET / ŞEHİRLER / ORDU / DİPLOMASİ` sekmelerini kullan. Yakınlaştırınca şehir noktalarına tıklayabilirsin. 100 yerleşim, 50 şematik eyaletin içindedir; kent pazarları gerçek aylık gelire eklenir, şehirler ayrı fethedilen eyaletler değildir. Eski v1–v4 kayıtları v5'e geçirilerek açılır; kayıt yedeği korunur.
+Oyunda harita ana alandır: üstte tarih, hazine, aylık gelir/gider, nüfus ve bilgi görünür; `DEVLET` bütçesini açar; sağda `EYALETLER / ŞEHİRLER / ORDU / DİPLOMASİ / EKONOMİ` sekmelerini kullan. Yakınlaştırınca şehir noktalarına tıklayabilirsin. 100 yerleşim, 50 şematik eyaletin içindedir; kent pazarları gerçek aylık gelire eklenir, şehirler ayrı fethedilen eyaletler değildir. Eski v1–v4 kayıtları v5'e geçirilerek açılır; kayıt yedeği korunur.
 
 ## En kolay yol: tek tıkla kurulum paketi
 

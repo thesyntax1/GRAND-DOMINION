@@ -324,6 +324,12 @@ func _check_layout(screen: GameScreen, context: String) -> void:
             )
     var bounds: Rect2 = screen.get_global_rect()
     _check(screen._strategy_toggle.get_global_rect().end.x <= bounds.end.x - 16.0, context + " top bar stays visible")
+    for button in [screen._country_toggle, screen._map_mode_button, screen._strategy_toggle]:
+        _check_button_text(button, context)
+    for tab_button in screen._context_dock._buttons.values():
+        _check_button_text(tab_button, context)
+    for speed_button in screen._speed_buttons.values():
+        _check_button_text(speed_button, context)
     _check(
         not screen._province_card.visible or screen._relief_button.get_global_rect().end.y <= bounds.end.y - 74.0,
         context + " province actions remain visible"
@@ -333,6 +339,18 @@ func _check_layout(screen: GameScreen, context: String) -> void:
             not card.get_global_rect().has_point(bounds.position + bounds.size * Vector2(0.55, 0.47)),
             context + " central map remains visible"
         )
+
+
+func _check_button_text(button: Button, context: String) -> void:
+    var width: float = (
+        button
+        . get_theme_font("font")
+        . get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size"))
+        . x
+    )
+    var style: StyleBox = button.get_theme_stylebox("normal")
+    var available: float = button.size.x - style.get_content_margin(SIDE_LEFT) - style.get_content_margin(SIDE_RIGHT)
+    _check(width <= available + 1.0, context + " button text fits: " + button.text)
 
 
 func _check(ok: bool, description: String) -> void:

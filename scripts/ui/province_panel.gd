@@ -55,7 +55,7 @@ func _ready() -> void:
     frame.add_child(scroll)
     var details := VBoxContainer.new()
     details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    details.add_theme_constant_override("separation", 7)
+    details.add_theme_constant_override("separation", 5)
     scroll.add_child(details)
     details.add_child(UIStyle.section("HALK VE ÜRETİM"))
     var highlights := HBoxContainer.new()
@@ -109,10 +109,10 @@ func _metric(parent: HBoxContainer, caption: String) -> Label:
 func _row(parent: VBoxContainer, caption: String) -> Label:
     var row := HBoxContainer.new()
     parent.add_child(row)
-    var label: Label = UIStyle.label(caption, 12, UIStyle.MUTED)
+    var label: Label = UIStyle.label(caption, 13, UIStyle.MUTED)
     label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     row.add_child(label)
-    var value: Label = UIStyle.label("", 13, UIStyle.TEXT)
+    var value: Label = UIStyle.label("", 14, UIStyle.TEXT)
     value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     row.add_child(value)
     return value

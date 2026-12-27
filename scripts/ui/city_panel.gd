@@ -164,8 +164,8 @@ func refresh() -> void:
 func _row(parent: VBoxContainer, caption: String) -> Label:
     var row := HBoxContainer.new()
     parent.add_child(row)
-    row.add_child(UIStyle.label(caption, 13, UIStyle.MUTED))
-    var value: Label = UIStyle.label("—", 13, UIStyle.TEXT)
+    row.add_child(UIStyle.label(caption, 14, UIStyle.MUTED))
+    var value: Label = UIStyle.label("—", 14, UIStyle.TEXT)
     value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     row.add_child(value)

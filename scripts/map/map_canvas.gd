@@ -532,8 +532,8 @@ func _draw_map_labels() -> void:
         occupied.append(rect)
         var text: String = str(country["short_name"])
         var color: Color = GOLD if country_id == highlighted_country else UIStyle.TEXT
-        draw_string(TITLE_FONT, point + Vector2(-72, 26), text, HORIZONTAL_ALIGNMENT_CENTER, 144, 12, INK)
-        draw_string(TITLE_FONT, point + Vector2(-72, 25), text, HORIZONTAL_ALIGNMENT_CENTER, 144, 12, color)
+        draw_string(TITLE_FONT, point + Vector2(-72, 26), text, HORIZONTAL_ALIGNMENT_CENTER, 144, 13, INK)
+        draw_string(TITLE_FONT, point + Vector2(-72, 25), text, HORIZONTAL_ALIGNMENT_CENTER, 144, 13, color)
 
     if preview_mode or zoom < 0.65:
         return
@@ -557,8 +557,8 @@ func _draw_map_labels() -> void:
             draw_rect(Rect2(plate.position, Vector2(2, plate.size.y)), GOLD)
         var text: String = str(state.provinces[id]["name"])
         var tint: Color = GOLD if highlight else UIStyle.TEXT
-        draw_string(UI_FONT, point + Vector2(-67, 32), text, HORIZONTAL_ALIGNMENT_CENTER, 134, 13, INK)
-        draw_string(UI_FONT, point + Vector2(-67, 31), text, HORIZONTAL_ALIGNMENT_CENTER, 134, 13, tint)
+        draw_string(UI_FONT, point + Vector2(-67, 32), text, HORIZONTAL_ALIGNMENT_CENTER, 134, 14, INK)
+        draw_string(UI_FONT, point + Vector2(-67, 31), text, HORIZONTAL_ALIGNMENT_CENTER, 134, 14, tint)
 
 
 func _outline(path: PackedVector2Array, color: Color, width: float) -> void:

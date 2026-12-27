@@ -104,7 +104,7 @@ func _build_left_panel() -> void:
     column.add_child(UIStyle.label("23 DEVLET   /   50 EYALET   /   100 YERLEŞİM", 12, UIStyle.GOLD))
     var scope: Label = UIStyle.label(
         "Bu bölgesel dilimde eyalet sınırları ve kent nüfusları şematiktir; 1444 tarihsel sayımı değildir.",
-        11,
+        12,
         UIStyle.MUTED
     )
     scope.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -156,7 +156,7 @@ func _build_country_panel() -> void:
     _country_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     identity.add_child(_country_name)
     profile_column.add_child(UIStyle.divider())
-    _country_info = UIStyle.label("", 13, UIStyle.MUTED)
+    _country_info = UIStyle.label("", 14, UIStyle.MUTED)
     _country_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     profile_column.add_child(_country_info)
 

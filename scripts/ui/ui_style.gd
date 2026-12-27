@@ -11,7 +11,7 @@ const PANEL := Color("#15252f")
 const PANEL_RAISED := Color("#243a44")
 const PANEL_INSET := Color("#1b3039")
 const GOLD := Color("#e9c98c")
-const GOLD_SOFT := Color("#c6a56f")
+const GOLD_SOFT := Color("#d7b982")
 const TEXT := Color("#f5efe2")
 const MUTED := Color("#bac9c6")
 const MINT := Color("#a6dfcb")
@@ -64,7 +64,7 @@ static func style_button(node: BaseButton, primary: bool = false) -> void:
     node.add_theme_stylebox_override("disabled", box(Color("#1d2e38"), Color("#3b5059"), 5, 10))
     node.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, GOLD, 5, 0))
     node.add_theme_font_override("font", BODY_FONT)
-    node.add_theme_font_size_override("font_size", 13)
+    node.add_theme_font_size_override("font_size", 14)
     var ink: Color = INK if primary else TEXT
     node.add_theme_color_override("font_color", ink)
     node.add_theme_color_override("font_hover_color", INK if primary else Color.WHITE)
@@ -84,7 +84,7 @@ static func style_tab(node: Button, active: bool) -> void:
     node.add_theme_stylebox_override("pressed", box(PANEL_INSET, GOLD_SOFT, 3, 5))
     node.add_theme_stylebox_override("focus", box(Color.TRANSPARENT, GOLD, 3, 0))
     node.add_theme_font_override("font", BODY_FONT)
-    node.add_theme_font_size_override("font_size", 11)
+    node.add_theme_font_size_override("font_size", 12)
     node.add_theme_color_override("font_color", GOLD if active else MUTED)
     node.add_theme_color_override("font_hover_color", TEXT)
     node.custom_minimum_size = Vector2(0, 34)
@@ -106,7 +106,7 @@ static func divider() -> HSeparator:
 
 
 static func section(title: String) -> Label:
-    var node: Label = label(title, 11, GOLD_SOFT)
+    var node: Label = label(title, 12, GOLD_SOFT)
     node.add_theme_constant_override("outline_size", 0)
     return node
 

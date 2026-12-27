@@ -203,12 +203,12 @@ func _build_top_bar() -> void:
     identity.custom_minimum_size.x = 126
     identity.add_theme_constant_override("separation", 0)
     row.add_child(identity)
-    identity.add_child(UIStyle.label("1444  /  BATI AVRASYA", 9, UIStyle.GOLD_SOFT))
-    _country_title = UIStyle.label("", 17, UIStyle.TEXT, true)
+    identity.add_child(UIStyle.label("1444  /  BATI AVRASYA", 10, UIStyle.GOLD_SOFT))
+    _country_title = UIStyle.label("", 18, UIStyle.TEXT, true)
     _country_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     identity.add_child(_country_title)
     _country_toggle = UIStyle.button("DEVLET")
-    _country_toggle.add_theme_font_size_override("font_size", 11)
+    _country_toggle.add_theme_font_size_override("font_size", 12)
     _country_toggle.tooltip_text = "Ülke bütçesi, istikrar ve vergi oranı."
     _country_toggle.pressed.connect(_toggle_country)
     row.add_child(_country_toggle)
@@ -227,19 +227,19 @@ func _build_top_bar() -> void:
     controls.custom_minimum_size.x = 7
     row.add_child(controls)
     _map_mode_button = UIStyle.button("HARİTA: HUZUR")
-    _map_mode_button.add_theme_font_size_override("font_size", 11)
+    _map_mode_button.add_theme_font_size_override("font_size", 12)
     _map_mode_button.pressed.connect(_toggle_map_mode)
     row.add_child(_map_mode_button)
     _strategy_toggle = UIStyle.button("DİVAN")
-    _strategy_toggle.add_theme_font_size_override("font_size", 11)
+    _strategy_toggle.add_theme_font_size_override("font_size", 12)
     _strategy_toggle.pressed.connect(_toggle_strategy)
     row.add_child(_strategy_toggle)
     var save: Button = UIStyle.button("KAYDET")
-    save.add_theme_font_size_override("font_size", 11)
+    save.add_theme_font_size_override("font_size", 12)
     save.pressed.connect(_save_game)
     row.add_child(save)
     var menu: Button = UIStyle.button("MENÜ")
-    menu.add_theme_font_size_override("font_size", 11)
+    menu.add_theme_font_size_override("font_size", 12)
     menu.pressed.connect(_go_to_menu)
     row.add_child(menu)
 
@@ -250,8 +250,8 @@ func _top_metric(row: HBoxContainer, title: String, width: float, tint: Color = 
     column.alignment = BoxContainer.ALIGNMENT_CENTER
     column.add_theme_constant_override("separation", 2)
     row.add_child(column)
-    column.add_child(UIStyle.label(title, 10, UIStyle.MUTED))
-    var value: Label = UIStyle.label("—", 15, tint)
+    column.add_child(UIStyle.label(title, 11, UIStyle.MUTED))
+    var value: Label = UIStyle.label("—", 16, tint)
     value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     column.add_child(value)
     return value
@@ -338,7 +338,7 @@ func _build_time_bar() -> void:
     messages.add_theme_constant_override("separation", 2)
     feedback.add_child(messages)
     messages.add_child(UIStyle.label("SEFER GÜNLÜĞÜ", 10, UIStyle.GOLD_SOFT))
-    _status_label = UIStyle.label("", 13, UIStyle.TEXT)
+    _status_label = UIStyle.label("", 14, UIStyle.TEXT)
     _status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
     messages.add_child(_status_label)
     _clear_status()
@@ -359,8 +359,8 @@ func _build_time_bar() -> void:
     for step in [0, 1, 2, 3, 5]:
         var caption: String = "DURAKLAT" if step == 0 else "%dx" % step
         var control: Button = UIStyle.button(caption)
-        control.custom_minimum_size = Vector2(77 if step == 0 else 40, 38)
-        control.add_theme_font_size_override("font_size", 11 if step == 0 else 13)
+        control.custom_minimum_size = Vector2(86 if step == 0 else 40, 38)
+        control.add_theme_font_size_override("font_size", 12 if step == 0 else 14)
         control.pressed.connect(_set_speed.bind(step))
         row.add_child(control)
         _speed_buttons[step] = control
@@ -873,9 +873,9 @@ func _toggle_country() -> void:
     if _country_card.visible:
         _strategy_panel.visible = false
         UIStyle.style_button(_strategy_toggle)
-        _strategy_toggle.add_theme_font_size_override("font_size", 11)
+        _strategy_toggle.add_theme_font_size_override("font_size", 12)
     UIStyle.style_button(_country_toggle, _country_card.visible)
-    _country_toggle.add_theme_font_size_override("font_size", 11)
+    _country_toggle.add_theme_font_size_override("font_size", 12)
 
 
 func _toggle_strategy() -> void:
@@ -883,9 +883,9 @@ func _toggle_strategy() -> void:
     if _strategy_panel.visible:
         _country_card.visible = false
         UIStyle.style_button(_country_toggle)
-        _country_toggle.add_theme_font_size_override("font_size", 11)
+        _country_toggle.add_theme_font_size_override("font_size", 12)
     UIStyle.style_button(_strategy_toggle, _strategy_panel.visible)
-    _strategy_toggle.add_theme_font_size_override("font_size", 11)
+    _strategy_toggle.add_theme_font_size_override("font_size", 12)
     _show_status(
         (
             "Strateji divanı açık: araştırma ve politika kararları."
@@ -899,7 +899,7 @@ func _toggle_map_mode() -> void:
     _map.set_view_mode("unrest" if _map.view_mode == "political" else "political")
     _map_mode_button.text = "HARİTA: SİYASİ" if _map.view_mode == "unrest" else "HARİTA: HUZUR"
     UIStyle.style_button(_map_mode_button, _map.view_mode == "unrest")
-    _map_mode_button.add_theme_font_size_override("font_size", 11)
+    _map_mode_button.add_theme_font_size_override("font_size", 12)
     _show_status(
         (
             "Huzursuzluk haritası: açık yeşil sakin, koyu kırmızı isyan riski."
