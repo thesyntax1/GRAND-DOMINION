@@ -1,7 +1,8 @@
 class_name WarDirector
 extends RefCounted
 ## Border-war layer: player/AI declarations and time-sliced strategic decisions.
-## No invented treaties/alliances; AI wars use the same truce and route rules.
+## Treaty commitments share the same declaration/route rules; defensive entry
+## requires a real border or landing, otherwise the ally can send paid aid.
 ## WorldState is passed to each operation so neither RefCounted owns the other.
 
 const MIN_PEACE_DAYS := 14
@@ -41,6 +42,9 @@ func _war_preview_for(world: WorldState, attacker: String, target_id: String) ->
         return preview
     if is_at_war(attacker, target_id):
         preview["reason"] = "Bu devletle zaten savaştasın."
+        return preview
+    if world.treaties.protected(attacker, target_id):
+        preview["reason"] = "Etkin ittifak, saldırmazlık veya himaye varken savaş ilan edilemez; önce feshet."
         return preview
     var remaining: int = int(truces.get(pair_key(attacker, target_id), 0)) - world.elapsed_days
     if remaining > 0:
@@ -105,7 +109,7 @@ func declare_war(world: WorldState, target_id: String) -> bool:
     return _declare_for(world, world.player_country_id, target_id)
 
 
-func _declare_for(world: WorldState, attacker: String, target_id: String) -> bool:
+func _declare_for(world: WorldState, attacker: String, target_id: String, cause: String = "offensive") -> bool:
     if not _war_preview_for(world, attacker, target_id)["allowed"]:
         return false
     var key: String = pair_key(attacker, target_id)
@@ -113,8 +117,16 @@ func _declare_for(world: WorldState, attacker: String, target_id: String) -> boo
     wars[key] = {"attacker": attacker, "defender": target_id, "start_day": world.elapsed_days, "score": 0}
     var broke_pact: bool = world.strategy.war_declared(world, attacker, target_id)
     world.war_event.emit(
-        {"type": "declared", "target": target_id, "attacker": attacker, "defender": target_id, "broke_pact": broke_pact}
+        {
+            "type": "declared",
+            "target": target_id,
+            "attacker": attacker,
+            "defender": target_id,
+            "broke_pact": broke_pact,
+            "cause": cause
+        }
     )
+    world.treaties.on_war_declared(world, attacker, target_id, cause)
     world.naval.resolve_all_encounters(world)
     world.values_changed.emit()
     return true
@@ -169,6 +181,8 @@ func record_battle(world: WorldState, report: Dictionary) -> void:
     if report["outcome"] == "captured" and str(world.countries[victim]["capital"]) == str(report["target"]):
         delta += CAPITAL_SCORE
     war["score"] = clampi(int(war["score"]) + (delta if str(war["attacker"]) == aggressor else -delta), -100, 100)
+    if report["outcome"] == "captured":
+        world.treaties.conquest(world, aggressor, victim)
     if report["outcome"] == "captured" and world.active_capital(victim) == "":
         # A player may be fighting several states. Losing the last province
         # closes every one of those wars, not just the battle's pair.
@@ -210,6 +224,7 @@ func _close_war(
         until = world.elapsed_days + TRUCE_DAYS
         truces[key] = until
     world.strategy.war_finished(world, a, b, outcome)
+    world.treaties.war_finished(world, a, b, outcome)
     world.war_event.emit(
         {
             "type": outcome,
@@ -244,11 +259,11 @@ func run_weekly_ai(world: WorldState) -> void:
     for country_id in world.country_order:
         if country_id == world.player_country_id:
             continue
-        var enemy: String = _opponent(country_id)
-        if enemy == "":
+        var enemies: Array[String] = opponents(country_id)
+        if enemies.is_empty():
             continue
-        # One order per country per week. Supplies and morale are checked by
-        # the same real preview the player uses; never teleport across water.
+        # One order per country per week, even in multi-party defence. The same
+        # preview and actual land graph apply to all enemies; no invented path.
         for id in world.armies.keys():
             var army: Dictionary = world.armies[id]
             if (
@@ -261,21 +276,40 @@ func run_weekly_ai(world: WorldState) -> void:
                 continue
             var army_id: String = str(id)
             var location: String = str(army["province"])
-            var attack: String = _best_attack(world, army_id, enemy)
-            if attack != "" and world._issue_order_for(army_id, attack, country_id):
+            var best_attack: String = ""
+            var best_ratio: float = 0.0
+            for enemy in enemies:
+                var candidate: String = _best_attack(world, army_id, enemy)
+                if candidate == "":
+                    continue
+                var forecast: Dictionary = world.battle_forecast(army_id, candidate)
+                var ratio: float = float(forecast["attack_power"]) / maxf(1.0, float(forecast["defense_power"]))
+                if ratio > best_ratio:
+                    best_attack = candidate
+                    best_ratio = ratio
+            if best_attack != "" and world._issue_order_for(army_id, best_attack, country_id):
                 break
-            var march: String = _step_to_front(world, location, country_id, enemy)
-            if march != "" and world._issue_order_for(army_id, march, country_id):
+            for enemy in enemies:
+                var march: String = _step_to_front(world, location, country_id, enemy)
+                if march != "" and world._issue_order_for(army_id, march, country_id):
+                    break
+            if int(army["days_left"]) > 0:
                 break
+
+
+func opponents(country_id: String) -> Array[String]:
+    var result: Array[String] = []
+    for war in wars.values():
+        if war["attacker"] == country_id:
+            result.append(str(war["defender"]))
+        elif war["defender"] == country_id:
+            result.append(str(war["attacker"]))
+    return result
 
 
 func _opponent(country_id: String) -> String:
-    for war in wars.values():
-        if war["attacker"] == country_id:
-            return str(war["defender"])
-        if war["defender"] == country_id:
-            return str(war["attacker"])
-    return ""
+    var enemies: Array[String] = opponents(country_id)
+    return enemies[0] if not enemies.is_empty() else ""
 
 
 func _settle_ai_wars(world: WorldState) -> void:
@@ -309,76 +343,30 @@ func _settle_ai_wars(world: WorldState) -> void:
             _close_war(world, a, b, "peace", b)
 
 
+static func field_strength(world: WorldState, country_id: String) -> float:
+    var result: float = 0.0
+    for id in world.armies:
+        var army: Dictionary = world.armies[id]
+        if (
+            army["owner"] == country_id
+            and army["embarked_on"] == ""
+            and world.provinces[army["province"]]["owner"] == country_id
+        ):
+            result += float(army["soldiers"]) * world.army_supply(str(id)) * (0.5 + float(army["morale"]) * 0.005)
+    return result
+
+
 func _field_strengths(world: WorldState) -> Dictionary:
     var result: Dictionary = {}
     for id in world.country_order:
-        result[id] = 0.0
-    for id in world.armies:
-        var army: Dictionary = world.armies[id]
-        var owner: String = str(army["owner"])
-        if army["embarked_on"] == "" and world.provinces[army["province"]]["owner"] == owner:
-            result[owner] = (
-                float(result[owner])
-                + (float(army["soldiers"]) * world.army_supply(str(id)) * (0.5 + float(army["morale"]) * 0.005))
-            )
+        result[id] = field_strength(world, id)
     return result
 
 
 func _consider_ai_wars(world: WorldState) -> void:
-    # Time-sliced quarterly decision: frontier forecast AND total field army,
-    # treasury, stability, supply, relations and an actual land route all matter.
-    if world.elapsed_days < 91 or world.elapsed_days % 91 != 0:
-        return
-    var strengths: Dictionary = _field_strengths(world)
-    for country_id in world.country_order:
-        if country_id == world.player_country_id or _opponent(country_id) != "":
-            continue
-        var country: Dictionary = world.countries[country_id]
-        if (
-            world.active_capital(country_id) == ""
-            or float(country["stability"]) < 55.0
-            or float(country["treasury"]) < 75.0
-            or float(country["exhaustion"]) > 25.0
-        ):
-            continue
-        var best: String = ""
-        var best_ratio: float = 1.25
-        for id in world.armies:
-            var army: Dictionary = world.armies[id]
-            if (
-                army["owner"] != country_id
-                or army["destination"] != ""
-                or army["embarked_on"] != ""
-                or world.army_supply(str(id)) < 0.75
-                or world.sieges.target_of_army(str(id)) != ""
-            ):
-                continue
-            for neighbor in world.neighbors_of(str(army["province"])):
-                var target: String = str(world.provinces[neighbor]["owner"])
-                if target == country_id or not _war_preview_for(world, country_id, target)["allowed"]:
-                    continue
-                var relation: int = world.strategy.relation(country_id, target)
-                if relation >= 15 or world.strategy.trade_pacts.has(pair_key(country_id, target)):
-                    continue
-                var total_ratio: float = float(strengths[country_id]) / maxf(800.0, float(strengths[target]))
-                var required: float = 2.2
-                if relation <= -15 and world.elapsed_days >= 182:
-                    required = 1.35
-                elif target == world.player_country_id:
-                    required = 2.5 if world.elapsed_days >= 182 and world.elapsed_days < 364 else 1.65
-                    if world.elapsed_days < 182:
-                        continue
-                elif world.elapsed_days >= 364:
-                    required = 1.65
-                if total_ratio < required:
-                    continue
-                var forecast: Dictionary = world.battle_forecast(str(id), neighbor)
-                var ratio: float = float(forecast["attack_power"]) / maxf(1.0, float(forecast["defense_power"]))
-                if ratio > best_ratio:
-                    best_ratio = ratio
-                    best = target
-        if best != "" and _declare_for(world, country_id, best):
-            break  # Globally at most one new AI war on each decision tick.
+    # Treaty/war proposals share one time-sliced, personality-weighted planner.
+    # Retain this method as the quarterly entry point for existing callers.
+    world.living_ai.run_quarterly(world)
 
 
 func _stage_hostile_borders(world: WorldState) -> void:
@@ -430,6 +418,8 @@ func recruit_monthly(world: WorldState) -> void:
         if enemy == "":
             _rebuild_peacetime(world, country_id)
             continue
+        if float(world.countries[country_id]["treasury"]) < WorldState.RECRUIT_COST + 15.0:
+            continue  # A wartime order still needs a reserve for next month's upkeep.
         var location: String = world.active_capital(country_id)
         for id in world.armies:
             var army: Dictionary = world.armies[id]
@@ -448,8 +438,12 @@ func _rebuild_peacetime(world: WorldState, country_id: String) -> void:
     for army in world.armies.values():
         if army["owner"] == country_id:
             field_soldiers += int(army["soldiers"])
+    var max_soldiers: int = 2 * WorldState.RECRUIT_SIZE
+    var menace: String = world.treaties.threatened(world, country_id)
+    if menace != "":
+        max_soldiers = mini(6000, maxi(max_soldiers, roundi(field_strength(world, menace) * 0.55)))
     if (
-        field_soldiers >= 2 * WorldState.RECRUIT_SIZE
+        field_soldiers + WorldState.RECRUIT_SIZE > max_soldiers
         or float(world.countries[country_id]["treasury"]) < WorldState.RECRUIT_COST + 40.0
         or float(world.monthly_balance(country_id)["net"]) < WorldState.ARMY_UPKEEP_PER_THOUSAND + 0.2
     ):

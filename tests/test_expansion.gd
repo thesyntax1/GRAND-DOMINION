@@ -65,7 +65,7 @@ func _test_v5_upgrade() -> void:
         file.store_string(JSON.stringify(legacy))
         file.close()
         var upgraded: WorldState = SaveManager.load_campaign(TEST_SAVE)
-        _check(upgraded != null, "v5->v6 migration via slot, source=" + str(source))
+        _check(upgraded != null, "v5->v7 migration via slot, source=" + str(source))
         if upgraded != null:
             _check(upgraded.scenario["id"] == original.scenario["id"], "scenario slot identity survives v5 upgrade")
             _check(upgraded.cities.save_data() == original.cities.save_data(), "v5 settlement data survives upgrade")
@@ -88,7 +88,7 @@ func _test_v5_upgrade() -> void:
                     ),
                     "authored port defaults after v5 upgrade: " + id
                 )
-            _roundtrip(upgraded, "migrated v6 slot")
+            _roundtrip(upgraded, "migrated v7 slot")
         DirAccess.remove_absolute(legacy_path)
         DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE.get_basename() + ".backup.json"))
 
@@ -384,7 +384,7 @@ func _test_ai_decisions() -> void:
     var state: WorldState = _new_world("england")
     state.elapsed_days = 91
     state.diplomacy._consider_ai_wars(state)
-    _check(state.diplomacy.is_at_war("ottomans", "byzantium"), "AI initiates favorable border war on decision tick")
+    _check(state.diplomacy._opponent("ottomans") != "", "AI initiates a feasible scored border war on decision tick")
     var restricted: WorldState = _new_world("england")
     restricted.elapsed_days = 91
     restricted.armies[restricted.army_at("edirne")]["morale"] = 0.0
@@ -392,9 +392,11 @@ func _test_ai_decisions() -> void:
     _check(not restricted.diplomacy.is_at_war("ottomans", "byzantium"), "weakened army cannot trigger war")
     var truce: WorldState = _new_world("england")
     truce.elapsed_days = 91
-    truce.diplomacy.truces[WarDirector.pair_key("ottomans", "byzantium")] = 200
+    for other in truce.country_order:
+        if truce.strategy.is_neighbor(truce, "ottomans", other):
+            truce.diplomacy.truces[WarDirector.pair_key("ottomans", other)] = 200
     truce.diplomacy._consider_ai_wars(truce)
-    _check(not truce.diplomacy.is_at_war("ottomans", "byzantium"), "truce blocks spontaneous AI redeclaration")
+    _check(truce.diplomacy._opponent("ottomans") == "", "truces block all spontaneous AI redeclarations")
 
     var navy: WorldState = _new_world("byzantium")
     _check(navy.naval.build_ship(navy, "ottomans", "bursa", "galleys"), "AI can build its own galleys")

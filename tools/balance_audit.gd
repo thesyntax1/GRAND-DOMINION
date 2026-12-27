@@ -14,6 +14,7 @@ var countries: Dictionary = {}
 var active_wars: Dictionary = {}
 var completed_wars: Array[Dictionary] = []
 var declarations: Array[Dictionary] = []
+var treaty_events: Array[Dictionary] = []
 var sieges_open: Dictionary = {}
 var siege_history: Array[Dictionary] = []
 var navy_events: Dictionary = {}
@@ -43,8 +44,8 @@ func _run() -> void:
     scenario_id = args[1]
     observer = args[2]
     var campaign_years: int = int(args[3])
-    if campaign_years < 10 or campaign_years > 20 or scenario_id not in ScenarioCatalog.SCENARIOS:
-        push_error("Balance audit requires a registered scenario and 10–20 years.")
+    if campaign_years < 10 or campaign_years > 50 or scenario_id not in ScenarioCatalog.SCENARIOS:
+        push_error("Balance audit requires a registered scenario and 10–50 years.")
         quit(1)
         return
     world = WorldState.new()
@@ -61,9 +62,11 @@ func _run() -> void:
     world.naval_event.connect(_on_naval)
     world.siege_event.connect(_on_siege)
     world.strategy_event.connect(_on_strategy)
+    world.treaty_event.connect(_on_treaty)
     _snapshot_year(0)
     var started_ms: int = Time.get_ticks_msec()
     var mid_save_ok: bool = false
+    var late_save_ok: bool = false
     for _day_index in range(campaign_years * 366 + 1):
         if world.year == start_year + campaign_years and world.month == start_month and world.day == start_day:
             break
@@ -87,6 +90,8 @@ func _run() -> void:
             _snapshot_year(anniversary)
             if anniversary == 5:
                 mid_save_ok = _check_disk_continuation()
+            if anniversary == 25:
+                late_save_ok = _check_disk_continuation()
         total_days += 1
     if world.year != start_year + campaign_years or world.month != start_month or world.day != start_day:
         push_error("Audit ended before the exact ten-year anniversary.")
@@ -94,7 +99,8 @@ func _run() -> void:
         return
     var result: Dictionary = {
         "phase": phase,
-        "audit_version": 1,
+        "audit_version": 3,
+        "save_version": WorldState.SAVE_VERSION,
         "scenario_id": scenario_id,
         "observer": observer,
         "passive_player": true,
@@ -106,18 +112,20 @@ func _run() -> void:
         "headless_audit_ms": Time.get_ticks_msec() - started_ms,
         "linux_headless_peak_rss_kb": _linux_peak_rss_kb(),
         "disk_reload_and_60_day_continuation": mid_save_ok,
+        "year_25_disk_reload_and_60_day_continuation": late_save_ok if campaign_years >= 25 else null,
         "summary": _summarize(),
         "countries": countries,
         "annual": years,
         "wars": completed_wars + _unfinished_wars(),
+        "treaty_events": treaty_events,
         "sieges": siege_history,
         "naval_events": navy_events,
         "battles": battles,
         "battle_losses": battle_losses,
         "extinctions": extinct
     }
-    if not mid_save_ok:
-        push_error("Disk save/reload diverged at the five-year checkpoint.")
+    if not mid_save_ok or (campaign_years >= 25 and not late_save_ok):
+        push_error("Disk save/reload diverged at the five- or twenty-five-year checkpoint.")
         quit(1)
         return
     var folder: String = ProjectSettings.globalize_path("res://build/balance")
@@ -349,6 +357,7 @@ func _on_war(report: Dictionary) -> void:
             "attacker": a,
             "defender": b,
             "day": world.elapsed_days,
+            "cause": report.get("cause", "offensive"),
             "attacker_treasury": world.countries[a]["treasury"],
             "defender_treasury": world.countries[b]["treasury"],
             "attacker_land": world.get_country_provinces(a).size(),
@@ -361,7 +370,9 @@ func _on_war(report: Dictionary) -> void:
             "defender_losses": 0
         }
         active_wars[key] = record
-        declarations.append({"day": world.elapsed_days, "attacker": a, "defender": b})
+        declarations.append(
+            {"day": world.elapsed_days, "attacker": a, "defender": b, "cause": report.get("cause", "offensive")}
+        )
         return
     if not active_wars.has(key):
         return
@@ -435,6 +446,10 @@ func _on_strategy(report: Dictionary) -> void:
         countries[report["owner"]]["revolts"] += 1
 
 
+func _on_treaty(report: Dictionary) -> void:
+    treaty_events.append(report.duplicate(true))
+
+
 func _snapshot_year(anniversary: int) -> void:
     var alive: int = 0
     var insolvent: int = 0
@@ -454,7 +469,10 @@ func _snapshot_year(anniversary: int) -> void:
             "budget_net": world.monthly_balance(id)["net"],
             "army_soldiers": 0,
             "galley_ships": 0,
-            "transport_ships": 0
+            "transport_ships": 0,
+            "overlord": world.treaties.overlord_of(id),
+            "allies": 0,
+            "coalition_memberships": 0
         }
         if world.active_capital(id) == "":
             continue
@@ -472,6 +490,15 @@ func _snapshot_year(anniversary: int) -> void:
         ships += galleys + transports
         treasury_by_country[fleet["owner"]]["galley_ships"] += galleys
         treasury_by_country[fleet["owner"]]["transport_ships"] += transports
+    for key in world.treaties.alliances:
+        var pair: PackedStringArray = str(key).split("|")
+        treasury_by_country[pair[0]]["allies"] += 1
+        treasury_by_country[pair[1]]["allies"] += 1
+    var coalition_members: int = 0
+    for members in world.treaties.coalitions.values():
+        coalition_members += members.size()
+        for member in members:
+            treasury_by_country[member]["coalition_memberships"] += 1
     treasuries.sort()
     var median: float = 0.0 if treasuries.is_empty() else treasuries[treasuries.size() / 2]
     years.append(
@@ -484,6 +511,11 @@ func _snapshot_year(anniversary: int) -> void:
             "ships": ships,
             "median_treasury": snappedf(median, 0.1),
             "trade_pacts": world.strategy.trade_pacts.size(),
+            "alliances": world.treaties.alliances.size(),
+            "nonaggression": world.treaties.nonaggression.size(),
+            "vassals": world.treaties.vassals.size(),
+            "coalition_groups": world.treaties.coalitions.size(),
+            "coalition_members": coalition_members,
             "countries": treasury_by_country,
             "declared_total": declarations.size(),
             "ended_total": completed_wars.size()
@@ -552,8 +584,49 @@ func _summarize() -> Dictionary:
         "extinct": extinct.size(),
         "negative_alive_country_months": 0,
         "blockaded_port_days": 0,
-        "fleet_days_at_sea": 0
+        "fleet_days_at_sea": 0,
+        "offensive_declarations": 0,
+        "defensive_declarations": 0,
+        "treaty_signed": {},
+        "treaty_expired": {},
+        "treaty_broken": {},
+        "treaty_upgraded": {},
+        "defensive_joins": 0,
+        "defensive_aid_ducats": 0.0,
+        "unfulfilled_guarantees": 0,
+        "peaceful_independence": 0,
+        "armed_independence": 0
     }
+    for declaration in declarations:
+        var cause: String = str(declaration.get("cause", "offensive"))
+        if cause in ["offensive", "independence"]:
+            result["offensive_declarations"] += 1
+        else:
+            result["defensive_declarations"] += 1
+    for event in treaty_events:
+        var kind: String = str(event["kind"])
+        match str(event["type"]):
+            "signed":
+                result["treaty_signed"][kind] = int(result["treaty_signed"].get(kind, 0)) + 1
+            "expired":
+                result["treaty_expired"][kind] = int(result["treaty_expired"].get(kind, 0)) + 1
+            "upgraded":
+                result["treaty_upgraded"][kind] = int(result["treaty_upgraded"].get(kind, 0)) + 1
+            "broken", "release", "independence", "leave_coalition":
+                result["treaty_broken"][kind] = int(result["treaty_broken"].get(kind, 0)) + 1
+                if event["type"] == "independence":
+                    var field: String = (
+                        "peaceful_independence" if event.get("peaceful", false) else "armed_independence"
+                    )
+                    result[field] += 1
+            "joined":
+                result["defensive_joins"] += 1
+            "aid":
+                result["defensive_aid_ducats"] = snappedf(
+                    float(result["defensive_aid_ducats"]) + float(event["amount"]), 0.1
+                )
+            "unfulfilled":
+                result["unfulfilled_guarantees"] += 1
     var pairs: Dictionary = {}
     for record in completed_wars + _unfinished_wars():
         var key: String = WarDirector.pair_key(str(record["attacker"]), str(record["defender"]))

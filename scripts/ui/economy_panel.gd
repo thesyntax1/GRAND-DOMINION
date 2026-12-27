@@ -14,7 +14,11 @@ var _net: Label
 var _tax: Label
 var _trade: Label
 var _income: Label
+var _tribute: Label
+var _tribute_expense: Label
 var _expenses: Label
+var _administration: Label
+var _admin_button: Button
 var _tax_share: Label
 var _trade_share: Label
 var _tax_bar: ProgressBar
@@ -63,9 +67,11 @@ func _ready() -> void:
     column.add_child(_trade_share)
     _trade_bar = UIStyle.progress(UIStyle.MINT)
     column.add_child(_trade_bar)
+    _tribute = _row(column, "Himaye geliri")
     _income = _row(column, "TOPLAM GELİR", UIStyle.GOLD)
     column.add_child(UIStyle.divider())
     _expenses = _row(column, "Yönetim / ordu / filo", UIStyle.RED)
+    _tribute_expense = _row(column, "Bunun içinde haraç")
     _expenses.tooltip_text = "Yönetim, ordu, kale ve filoların aylık bakım giderlerinin toplamı."
     column.add_child(UIStyle.spacer(3))
     column.add_child(UIStyle.section("VERGİ KARARI"))
@@ -78,6 +84,14 @@ func _ready() -> void:
     _slider.custom_minimum_size = Vector2(0, 23)
     _slider.value_changed.connect(_on_tax_changed)
     column.add_child(_slider)
+    column.add_child(UIStyle.divider())
+    column.add_child(UIStyle.section("ÜCRETLİ SİVİL İDARE"))
+    _administration = UIStyle.label("", 12, UIStyle.MUTED)
+    _administration.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(_administration)
+    _admin_button = UIStyle.button("İDAREYİ GELİŞTİR", true)
+    _admin_button.pressed.connect(_on_administration)
+    column.add_child(_admin_button)
     column.add_child(UIStyle.divider())
     _local_title = UIStyle.section("SEÇİLİ EYALET")
     column.add_child(_local_title)
@@ -106,10 +120,12 @@ func refresh() -> void:
     _tax.text = "+%.1f D" % float(balance["tax"])
     _trade.text = "+%.1f D" % float(balance["trade"])
     _income.text = "+%.1f D" % float(balance["income"])
+    _tribute.text = "+%.1f D" % float(balance["tribute_received"])
     _expenses.text = "−%.1f D" % float(balance["expenses"])
+    _tribute_expense.text = "−%.1f D" % float(balance["tribute_paid"])
     var income: float = float(balance["income"])
     var tax_percent: int = roundi(float(balance["tax"]) / income * 100.0) if income > 0.0 else 0
-    var trade_percent: int = 100 - tax_percent if income > 0.0 else 0
+    var trade_percent: int = roundi(float(balance["trade"]) / income * 100.0) if income > 0.0 else 0
     _tax_share.text = "Gelirin %%%d'i" % tax_percent
     _trade_share.text = "Gelirin %%%d'i" % trade_percent
     _tax_bar.value = tax_percent
@@ -117,6 +133,25 @@ func refresh() -> void:
     var rate: int = int(country["tax_rate"])
     _slider.set_value_no_signal(rate)
     _rate.text = "%%%d  ·  %s" % [rate, "yüksek vergi, istikrar kaybı" if rate > 30 else "vergi ayarlanabilir"]
+    var level: int = int(country["administration"])
+    var cost: int = world.strategy.administration_cost(world, world.player_country_id)
+    _administration.text = (
+        "Seviye %d/%d · %.1f D/ay bakım; isyan baskısı −%d, aylık istikrar +%.2f."
+        % [
+            level,
+            StrategyDirector.MAX_ADMINISTRATION,
+            world.strategy.administration_upkeep(world, world.player_country_id),
+            level * 4,
+            level * 0.1
+        ]
+    )
+    _admin_button.disabled = cost < 0 or float(country["treasury"]) < cost
+    _admin_button.text = "İDAREYİ GELİŞTİR · %d D" % cost if cost >= 0 else "İDARE TAMAMLANDI"
+    _admin_button.tooltip_text = (
+        "Gerçek ücretli memurlar: istikrar, araştırma ve huzursuzluk etkisi; aylık bakım bütçede."
+        if cost >= 0
+        else "Azami idare kapasitesi."
+    )
     if world.provinces.has(selected_province_id):
         var province: Dictionary = world.provinces[selected_province_id]
         var owner: String = str(world.countries[province["owner"]]["short_name"])
@@ -158,3 +193,7 @@ func _row(parent: VBoxContainer, caption: String, tint: Color = UIStyle.TEXT) ->
 func _on_tax_changed(value: float) -> void:
     if world.set_tax_rate(world.player_country_id, int(value)):
         tax_changed.emit(int(value))
+
+
+func _on_administration() -> void:
+    world.strategy.build_administration(world, world.player_country_id)

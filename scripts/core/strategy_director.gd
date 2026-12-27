@@ -7,6 +7,7 @@ const TECH_TRACKS := ["military", "commerce", "civic"]
 const POLICIES := ["balanced", "mercantile", "relief"]
 const MAX_TECH := 3
 const MAX_FORT := 3
+const MAX_ADMINISTRATION := 3
 const GIFT_COST := 15.0
 const TRADE_COST := 20.0
 const POLICY_COST := 12.0
@@ -30,6 +31,7 @@ func seed(world: WorldState) -> void:
         country["policy"] = "balanced"
         country["policy_until"] = 0
         country["exhaustion"] = 0.0
+        country["administration"] = 0
     for province in world.provinces.values():
         province["unrest"] = 10.0
         province["revolt_until"] = 0
@@ -153,6 +155,37 @@ func set_policy(world: WorldState, policy: String) -> bool:
     return true
 
 
+func administration_cost(world: WorldState, country_id: String) -> int:
+    if not world.countries.has(country_id) or world.active_capital(country_id) == "":
+        return -1
+    var level: int = int(world.countries[country_id]["administration"])
+    return -1 if level >= MAX_ADMINISTRATION else 70 + 50 * level + 10 * world.get_country_provinces(country_id).size()
+
+
+func administration_upkeep(world: WorldState, country_id: String) -> float:
+    return snappedf(
+        (
+            int(world.countries[country_id]["administration"])
+            * (1.0 + 0.4 * world.get_country_provinces(country_id).size())
+        ),
+        0.1
+    )
+
+
+func build_administration(world: WorldState, country_id: String) -> bool:
+    var cost: int = administration_cost(world, country_id)
+    if cost < 0 or float(world.countries[country_id]["treasury"]) < cost:
+        return false
+    var country: Dictionary = world.countries[country_id]
+    country["treasury"] = snappedf(float(country["treasury"]) - cost, 0.1)
+    country["administration"] = int(country["administration"]) + 1
+    world.strategy_event.emit(
+        {"type": "administration", "actor": country_id, "level": country["administration"], "cost": cost}
+    )
+    world.values_changed.emit()
+    return true
+
+
 func fort_cost(province: Dictionary) -> int:
     return -1 if int(province["fort"]) >= MAX_FORT else 45 + 25 * int(province["fort"])
 
@@ -239,36 +272,67 @@ func send_gift(world: WorldState, target_id: String) -> bool:
 
 
 func trade_preview(world: WorldState, target_id: String) -> Dictionary:
+    return _trade_preview_for(world, world.player_country_id, target_id)
+
+
+func _trade_preview_for(world: WorldState, actor: String, target_id: String) -> Dictionary:
     var result: Dictionary = {"allowed": false, "reason": "Ticaret için komşu yabancı devlet seç."}
-    var player: String = world.player_country_id
-    if target_id == player or not world.countries.has(target_id) or world.active_capital(target_id) == "":
+    if (
+        actor == target_id
+        or not world.countries.has(actor)
+        or not world.countries.has(target_id)
+        or world.active_capital(actor) == ""
+        or world.active_capital(target_id) == ""
+    ):
         return result
-    var key: String = WarDirector.pair_key(player, target_id)
-    if world.diplomacy.is_at_war(player, target_id):
+    var key: String = WarDirector.pair_key(actor, target_id)
+    if world.diplomacy.is_at_war(actor, target_id):
         result["reason"] = "Savaşta ticaret anlaşması yapılamaz."
     elif int(trade_pacts.get(key, 0)) > world.elapsed_days:
         result["reason"] = "Anlaşma sürüyor: %d gün." % (int(trade_pacts[key]) - world.elapsed_days)
-    elif not is_neighbor(world, player, target_id):
+    elif not is_neighbor(world, actor, target_id):
         result["reason"] = "Doğrudan kara yolu veya boğaz komşuluğu gerekli."
-    elif relation(player, target_id) < 15:
+    elif relation(actor, target_id) < 15:
         result["reason"] = "En az +15 ilişki gerekli (elçi gönderebilirsin)."
-    elif float(world.player_country()["treasury"]) < TRADE_COST:
-        result["reason"] = "%d duka gerekli." % int(TRADE_COST)
+    elif (
+        float(world.countries[actor]["treasury"]) < TRADE_COST * 0.5
+        or float(world.countries[target_id]["treasury"]) < TRADE_COST * 0.5
+    ):
+        result["reason"] = "İki devletin de %d duka komisyonu olmalı." % int(TRADE_COST * 0.5)
     else:
         result = {
-            "allowed": true, "reason": "%d gün çift taraflı ticaret; %d duka." % [TRADE_DURATION, int(TRADE_COST)]
+            "allowed": true,
+            "reason": "%d gün çift taraflı ticaret; her devlet %d duka öder." % [TRADE_DURATION, int(TRADE_COST * 0.5)]
         }
     return result
 
 
 func sign_trade(world: WorldState, target_id: String) -> bool:
-    if not trade_preview(world, target_id)["allowed"]:
+    return sign_trade_for(world, world.player_country_id, target_id)
+
+
+func sign_trade_for(world: WorldState, actor: String, target_id: String) -> bool:
+    if not _trade_preview_for(world, actor, target_id)["allowed"]:
         return false
-    var key: String = WarDirector.pair_key(world.player_country_id, target_id)
-    world.player_country()["treasury"] = snappedf(float(world.player_country()["treasury"]) - TRADE_COST, 0.1)
+    var key: String = WarDirector.pair_key(actor, target_id)
+    # One contract, one rule: player and AI *each* pay the same real fee.
+    for id in [actor, target_id]:
+        world.countries[id]["treasury"] = snappedf(float(world.countries[id]["treasury"]) - TRADE_COST * 0.5, 0.1)
     trade_pacts[key] = world.elapsed_days + TRADE_DURATION
-    relations[key] = mini(100, relation(world.player_country_id, target_id) + 5)
-    world.strategy_event.emit({"type": "trade", "target": target_id, "until": trade_pacts[key]})
+    relations[key] = mini(100, relation(actor, target_id) + 5)
+    world.treaty_event.emit(
+        {
+            "type": "signed",
+            "kind": "trade",
+            "actor": actor,
+            "target": target_id,
+            "day": world.elapsed_days,
+            "until": trade_pacts[key],
+            "cost_each": TRADE_COST * 0.5
+        }
+    )
+    if actor == world.player_country_id:
+        world.strategy_event.emit({"type": "trade", "target": target_id, "until": trade_pacts[key]})
     world.values_changed.emit()
     return true
 
@@ -283,6 +347,17 @@ func war_declared(world: WorldState, attacker: String, defender: String) -> bool
             maxf(0.0, float(world.countries[attacker]["stability"]) - 5.0), 0.01
         )
         world.strategy_event.emit({"type": "broken_trade", "target": defender, "attacker": attacker})
+        world.treaty_event.emit(
+            {
+                "type": "broken",
+                "kind": "trade",
+                "actor": attacker,
+                "target": defender,
+                "day": world.elapsed_days,
+                "cause": "war",
+                "stability_cost": 5.0
+            }
+        )
     return broke_pact
 
 
@@ -310,7 +385,9 @@ func monthly_tick(world: WorldState) -> Array[String]:
         var country: Dictionary = world.countries[id]
         if world.active_capital(id) == "":
             continue
-        var tech_growth: float = 1.0 + minf(5.0, float(world.country_population(id)) / 110000.0)
+        var tech_growth: float = (
+            1.0 + minf(5.0, float(world.country_population(id)) / 110000.0) + 0.2 * int(country["administration"])
+        )
         country["knowledge"] = snappedf(minf(100.0, float(country["knowledge"]) + tech_growth), 0.1)
         var wars: int = 0
         for war in world.diplomacy.wars.values():
@@ -342,6 +419,9 @@ func expire_pacts(world: WorldState) -> void:
             continue
         trade_pacts.erase(key)
         var pair: PackedStringArray = str(key).split("|")
+        world.treaty_event.emit(
+            {"type": "expired", "kind": "trade", "actor": pair[0], "target": pair[1], "day": world.elapsed_days}
+        )
         if world.player_country_id in pair:
             var other: String = pair[1] if pair[0] == world.player_country_id else pair[0]
             world.strategy_event.emit({"type": "trade_expired", "target": other})
@@ -361,6 +441,7 @@ func _update_province(world: WorldState, province_id: String) -> String:
         + (100.0 - float(country["stability"])) * 0.25
         + float(country["exhaustion"]) * 0.37
         - float(tech(country, "civic")) * 7.0
+        - float(country["administration"]) * 4.0
         - garrison
         - policy_bonus
     )
@@ -387,9 +468,18 @@ func _monthly_ai(world: WorldState) -> void:
         var country: Dictionary = world.countries[id]
         var fighting: bool = _at_war(world, id)
         var lowest_level: int = mini(tech(country, "military"), mini(tech(country, "commerce"), tech(country, "civic")))
+        var disposition: Dictionary = world.living_ai.situation(world, id)
         var priorities: Array[String] = ["commerce", "civic", "military"]
-        if fighting:
+        if (
+            fighting
+            or (
+                disposition["defensive"] > disposition["commercial"] + 1.0
+                and world.treaties.threatened(world, id) != ""
+            )
+        ):
             priorities = ["military", "civic", "commerce"]
+        elif disposition["diplomatic"] > disposition["commercial"] + 1.0:
+            priorities = ["civic", "commerce", "military"]
         for track in priorities:
             if tech(country, track) > lowest_level:
                 continue
@@ -403,10 +493,20 @@ func _monthly_ai(world: WorldState) -> void:
             if float(province["unrest"]) >= 60.0:
                 restless = true
                 break
-        if restless and int(country["tax_rate"]) > 15:
-            country["tax_rate"] = maxi(10, roundi(float(country["tax_rate"]) / 5.0) * 5 - 5)
-        elif float(country["treasury"]) < 0.0 and float(country["stability"]) > 45.0:
+        var net: float = float(world.monthly_balance(id)["net"])
+        var forecast: float = float(country["treasury"]) + net
+        var deficit_runway: float = forecast / -net if net < -0.1 else INF
+        if (
+            (forecast < 15.0 or deficit_runway < 120.0 and int(country["tax_rate"]) < 30)
+            and float(country["stability"]) > 45.0
+            and not restless
+        ):
+            # Act before the reserve is gone. A moderate tax pays for a real
+            # market/army upkeep at the price of higher local unrest; 35% still
+            # has its existing stability penalty. Never print treasury.
             country["tax_rate"] = mini(35, roundi(float(country["tax_rate"]) / 5.0) * 5 + 5)
+        elif restless and int(country["tax_rate"]) > 15:
+            country["tax_rate"] = maxi(10, roundi(float(country["tax_rate"]) / 5.0) * 5 - 5)
         if world.elapsed_days >= int(country["policy_until"]) and float(country["treasury"]) >= POLICY_COST:
             if float(country["stability"]) < 50.0 and country["policy"] != "relief":
                 country["treasury"] = snappedf(float(country["treasury"]) - POLICY_COST, 0.1)
@@ -429,49 +529,86 @@ func _monthly_ai(world: WorldState) -> void:
                 province["unrest"] = snappedf(maxf(0.0, float(province["unrest"]) - 32.0), 0.1)
                 province["revolt_until"] = 0
                 break
-        _ai_investment(world, id, fighting)
-    # Collect the actual borders once, instead of querying all country pairs.
-    # AI trade stays peaceful and does not negotiate for the player.
-    var ai_borders: Dictionary = {}
+        var admin_cost: int = administration_cost(world, id)
+        var affordable: bool = (
+            admin_cost > 0
+            and float(country["treasury"]) >= admin_cost + 80.0
+            and float(world.monthly_balance(id)["net"]) >= 2.0
+        )
+        var unrest: bool = false
+        for province in world.get_country_provinces(id):
+            if float(province["unrest"]) >= 40.0:
+                unrest = true
+                break
+        if (
+            affordable
+            and (unrest or float(country["stability"]) < 68.0 or fighting and float(country["exhaustion"]) >= 25.0)
+        ):
+            build_administration(world, id)
+        else:
+            _ai_investment(world, id, fighting, disposition)
+    # Border contact alone does not erase a historic rivalry in five months.
+    # Trust can grow between neutral neighbors, but a hostile border takes
+    # years to thaw without gifts or actual treaties. Apply exactly the same
+    # drift to player and AI; only AI–AI may *automatically* sign contracts.
+    var borders: Dictionary = {}
     for province_id in world.province_order:
         var a: String = str(world.provinces[province_id]["owner"])
-        if a == world.player_country_id:
-            continue
         for neighbor in world.neighbors_of(province_id):
             var b: String = str(world.provinces[neighbor]["owner"])
-            if b != a and b != world.player_country_id:
-                ai_borders[WarDirector.pair_key(a, b)] = true
-    for key in ai_borders:
+            if b != a:
+                borders[WarDirector.pair_key(a, b)] = true
+    for key in borders:
         var pair: PackedStringArray = str(key).split("|")
         if world.diplomacy.is_at_war(pair[0], pair[1]):
             continue
-        relations[key] = mini(100, relation(pair[0], pair[1]) + 3)
-        if (
-            relation(pair[0], pair[1]) >= 25
-            and int(trade_pacts.get(key, 0)) <= world.elapsed_days
-            and float(world.countries[pair[0]]["treasury"]) >= TRADE_COST * 0.5
-            and float(world.countries[pair[1]]["treasury"]) >= TRADE_COST * 0.5
-        ):
-            # The AI partners split the same 20-ducat brokerage charge paid by
-            # the player when initiating a player/AI pact.
-            for id in pair:
-                world.countries[id]["treasury"] = snappedf(
-                    float(world.countries[id]["treasury"]) - TRADE_COST * 0.5, 0.1
-                )
-            trade_pacts[key] = world.elapsed_days + TRADE_DURATION
-            relations[key] = mini(100, relation(pair[0], pair[1]) + 5)
+        var goodwill: int = relation(pair[0], pair[1])
+        var pressure: int = maxi(int(world.treaties.threat.get(pair[0], 0)), int(world.treaties.threat.get(pair[1], 0)))
+        if pressure >= 20:
+            relations[key] = maxi(-100, goodwill - maxi(1, pressure / 20))
+        elif goodwill < 0:
+            if world.month == 1 and not world.treaties.war_memory.has(key):
+                relations[key] = mini(0, goodwill + 1)
+        elif goodwill < 25:
+            relations[key] = mini(25, goodwill + 3)
+        if world.player_country_id not in pair and relation(pair[0], pair[1]) >= 25:
+            sign_trade_for(world, pair[0], pair[1])
 
 
-func _ai_investment(world: WorldState, country_id: String, fighting: bool) -> void:
+func _ai_investment(world: WorldState, country_id: String, fighting: bool, mood: Dictionary) -> void:
     var country: Dictionary = world.countries[country_id]
+    var net: float = float(world.monthly_balance(country_id)["net"])
+    var reserve: float = maxf(80.0, -net * 6.0 + 60.0)
+    if net < -0.1 and not fighting and float(country["stability"]) >= 60.0:
+        # A solvent, stable but declining country may finance an existing *productive*
+        # market before its last cash disappears. Require a year's deficit plus
+        # 30 D in reserve, and a return before the treasury's projected runway.
+        # This buys exactly the player market's level at the player price; no
+        # treasury adjustment or guaranteed bonus is created for the AI.
+        reserve = maxf(30.0, -net * 12.0 + 30.0)
+        var runway: float = maxf(36.0, float(country["treasury"]) / -net)
+        if _ai_market(world, country_id, mood, reserve, 1.0 / runway, true):
+            return
+    var imminent: String = world.treaties.threatened(world, country_id)
+    var defensive_build: bool = (
+        fighting or (float(mood["defensive"]) > float(mood["commercial"]) + 1.0 and imminent != "")
+    )
     var best: String = ""
     var best_value: float = 0.0
     for province in world.get_country_provinces(country_id):
         var id: String = str(province["id"])
-        if fighting:
+        if defensive_build:
             var threatened: bool = false
             for neighbor in world.neighbors_of(id):
-                if world.diplomacy.is_at_war(country_id, str(world.provinces[neighbor]["owner"])):
+                var other: String = str(world.provinces[neighbor]["owner"])
+                if (
+                    other != country_id
+                    and (
+                        other == imminent
+                        or world.diplomacy.is_at_war(country_id, other)
+                        or int(world.treaties.threat.get(other, 0)) >= 20
+                    )
+                ):
                     threatened = true
                     break
             var fort_cost_value: int = fort_cost(province)
@@ -479,16 +616,19 @@ func _ai_investment(world: WorldState, country_id: String, fighting: bool) -> vo
                 not threatened
                 or world.sieges.sieges.has(id)
                 or fort_cost_value < 0
-                or float(country["treasury"]) < fort_cost_value + 110
+                or float(country["treasury"]) < fort_cost_value + reserve
             ):
                 continue
-            var priority: float = float(province["population"]) / 1000.0
+            var priority: float = (
+                float(province["population"]) / 1000.0
+                + (20.0 if province["id"] == world.active_capital(country_id) else 0.0)
+            )
             if priority > best_value:
                 best = id
                 best_value = priority
         else:
             var cost: int = world.investment_cost(id)
-            if cost < 0 or float(country["treasury"]) < cost + 80:
+            if cost < 0 or float(country["treasury"]) < cost + reserve:
                 continue
             var priority: float = float(province["production"]) / float(int(province["infrastructure"]) + 1)
             if priority > best_value:
@@ -496,33 +636,62 @@ func _ai_investment(world: WorldState, country_id: String, fighting: bool) -> vo
                 best_value = priority
     if best == "":
         if not fighting:
-            _ai_market(world, country_id)
+            _ai_market(world, country_id, mood, reserve)
         return
-    if fighting:
+    if defensive_build:
         country["treasury"] = snappedf(float(country["treasury"]) - fort_cost(world.provinces[best]), 0.1)
         world.provinces[best]["fort"] = int(world.provinces[best]["fort"]) + 1
     else:
+        var province: Dictionary = world.provinces[best]
+        var infra_gain: float = (
+            float(province["production"])
+            * (float(country["tax_rate"]) / 100.0 * 0.18 + 0.016 * trade_modifier(country))
+        )
+        var infra_roi: float = infra_gain / float(world.investment_cost(best))
+        if (
+            float(mood["commercial"]) >= 4.0
+            and int(province["infrastructure"]) >= 3
+            and _ai_market(world, country_id, mood, reserve, infra_roi * 1.1)
+        ):
+            return  # A measured market return beat further road construction.
         country["treasury"] = snappedf(float(country["treasury"]) - world.investment_cost(best), 0.1)
         world.provinces[best]["infrastructure"] = int(world.provinces[best]["infrastructure"]) + 1
 
 
-func _ai_market(world: WorldState, country_id: String) -> void:
+func _ai_market(
+    world: WorldState,
+    country_id: String,
+    mood: Dictionary,
+    reserve: float,
+    minimum_return: float = 0.0,
+    deficit_recovery: bool = false
+) -> bool:
+    if (
+        not deficit_recovery
+        and float(mood["commercial"]) + 1.0 < float(mood["defensive"])
+        and float(mood["pressure"]) > 0.5
+    ):
+        return false  # A prestige market cannot outrank a real border defense.
     var country: Dictionary = world.countries[country_id]
     var best: String = ""
-    var best_return: float = 0.0
+    var best_return: float = minimum_return
     for province in world.get_country_provinces(country_id):
         for id in world.cities.by_province[province["id"]]:
             var city: Dictionary = world.cities.cities[id]
             var cost: int = world.cities.market_cost(id)
-            if cost < 0 or int(city["market"]) >= 2 or float(country["treasury"]) < cost + 100:
+            if cost < 0 or float(country["treasury"]) < cost + (reserve if deficit_recovery else maxf(100.0, reserve)):
                 continue
             var potential: float = world.cities.market_gain_base(id, province) / float(cost)
+            if deficit_recovery:
+                potential *= trade_modifier(country) * (1.0 - world.naval.blockade(world, str(province["id"])) * 0.65)
             if potential > best_return:
                 best = str(id)
                 best_return = potential
     if best != "":
         country["treasury"] = snappedf(float(country["treasury"]) - world.cities.market_cost(best), 0.1)
         world.cities.cities[best]["market"] = int(world.cities.cities[best]["market"]) + 1
+        return true
+    return false
 
 
 func _at_war(world: WorldState, country_id: String) -> bool:

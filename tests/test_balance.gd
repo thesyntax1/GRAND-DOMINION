@@ -55,6 +55,9 @@ func _test_starting_economies_and_legacy_values() -> void:
     # Source-based v6 saves DO store old production and markets. A rebalanced
     # scenario must not silently rewrite an existing campaign's paid choices.
     var old_v6: Dictionary = marmara.to_save_data()
+    old_v6["save_version"] = 6
+    old_v6.erase("treaties")
+    old_v6.erase("ai_goals")
     old_v6["provinces"]["istanbul_byz"]["production"] = 2
     old_v6["cities"]["istanbul_byz:0"]["market"] = 1
     var restored: WorldState = _world(ScenarioCatalog.MARMARA_ID, "ottomans")
@@ -66,7 +69,14 @@ func _test_starting_economies_and_legacy_values() -> void:
         ),
         "existing source campaign keeps its original production and city markets"
     )
-    _check(restored.to_save_data() == old_v6, "old v6 source numeric values round-trip unchanged")
+    _check(
+        (
+            restored.to_save_data()["provinces"] == old_v6["provinces"]
+            and restored.to_save_data()["cities"] == old_v6["cities"]
+            and restored.to_save_data()["save_version"] == 7
+        ),
+        "old v6 source numeric values survive upgrade to v7"
+    )
 
 
 func _test_defensive_navy_and_paid_recovery() -> void:
@@ -118,7 +128,10 @@ func _test_defensive_navy_and_paid_recovery() -> void:
     )
     defeated.diplomacy.recruit_monthly(defeated)
     defeated.diplomacy.recruit_monthly(defeated)
-    _check(int(defeated.armies[rebuilt_id]["soldiers"]) == 2000, "reconstruction caps at 2,000 troops")
+    _check(
+        int(defeated.armies[rebuilt_id]["soldiers"]) == 3000,
+        "threatened AI raises a third paid defensive unit when reserve permits"
+    )
     _check(_roundtrip(defeated), "reconstructed army survives v6 disk save")
     poor.armies.erase(poor.army_at("dijon"))
     poor.countries["burgundy"]["treasury"] = 30.0

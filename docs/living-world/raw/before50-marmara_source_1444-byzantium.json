@@ -1,0 +1,2011 @@
+{
+  "annual": [
+    {
+      "active_wars": 0,
+      "alive": 2,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 2200,
+          "budget_net": 0.0,
+          "exhaustion": 0.0,
+          "galley_ships": 0,
+          "land": 1,
+          "stability": 65.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 52.0
+        },
+        "ottomans": {
+          "army_soldiers": 3600,
+          "budget_net": 7.9,
+          "exhaustion": 0.0,
+          "galley_ships": 0,
+          "land": 10,
+          "stability": 74.0,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 135.0
+        }
+      },
+      "date": "1444-11-11",
+      "declared_total": 0,
+      "ended_total": 0,
+      "insolvent": 0,
+      "median_treasury": 135.0,
+      "ships": 0,
+      "trade_pacts": 0,
+      "year": 0
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 65.96,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 14.1,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 74.96,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 109.0
+        }
+      },
+      "date": "1445-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 109.0,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 1
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 66.92,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 19.7,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 75.92,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 102.3
+        }
+      },
+      "date": "1446-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 102.3,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 2
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 67.88,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 22.9,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 76.88,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 110.5
+        }
+      },
+      "date": "1447-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 110.5,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 3
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 68.84,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 31.2,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 76.88,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 90.6
+        }
+      },
+      "date": "1448-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 90.6,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 4
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 69.8,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 33.5,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 76.4,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 97.4
+        }
+      },
+      "date": "1449-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 97.4,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 5
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 70.76,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 35.7,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 75.92,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 116.4
+        }
+      },
+      "date": "1450-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 116.4,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 6
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 71.72,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 39.4,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 75.44,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 126.8
+        }
+      },
+      "date": "1451-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 126.8,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 7
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 72.68,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 41.7,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 74.96,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 100.3
+        }
+      },
+      "date": "1452-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 100.3,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 8
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 73.64,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 51.3,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 74.48,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 210.2
+        }
+      },
+      "date": "1453-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 210.2,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 9
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 74.6,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 62.6,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 74.0,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 292.6
+        }
+      },
+      "date": "1454-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 292.6,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 10
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 75.56,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 67.3,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 73.52,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 784.2
+        }
+      },
+      "date": "1455-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 784.2,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 11
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 76.52,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 67.3,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 73.04,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 1591.2
+        }
+      },
+      "date": "1456-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 1591.2,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 12
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 77.48,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 67.1,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 72.56,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 2397.4
+        }
+      },
+      "date": "1457-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 2397.4,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 13
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 78.44,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 67.1,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 72.08,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 3202.4
+        }
+      },
+      "date": "1458-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 3202.4,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 14
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 79.4,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.9,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 71.6,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 4006.2
+        }
+      },
+      "date": "1459-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 4006.2,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 15
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 80.36,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.9,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 71.12,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 4809.0
+        }
+      },
+      "date": "1460-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 4809.0,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 16
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 81.32,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.7,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 70.64,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 5610.4
+        }
+      },
+      "date": "1461-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 5610.4,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 17
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 82.28,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.7,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 70.16,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 6411.1
+        }
+      },
+      "date": "1462-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 6411.1,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 18
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 83.24,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.6,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 69.68,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 7210.3
+        }
+      },
+      "date": "1463-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 7210.3,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 19
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 84.2,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.5,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 69.2,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 8008.9
+        }
+      },
+      "date": "1464-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 8008.9,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 20
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 85.16,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.4,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 68.72,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 8806.0
+        }
+      },
+      "date": "1465-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 8806.0,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 21
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 86.12,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.3,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 68.24,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 9602.2
+        }
+      },
+      "date": "1466-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 9602.2,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 22
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 87.08,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.2,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 67.76,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 10397.2
+        }
+      },
+      "date": "1467-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 10397.2,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 23
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 88.04,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.1,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 67.28,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 11191.0
+        }
+      },
+      "date": "1468-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 11191.0,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 24
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 89.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 66.0,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 66.8,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 11983.9
+        }
+      },
+      "date": "1469-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 11983.9,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 25
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 89.96,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 65.9,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 66.32,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 12775.4
+        }
+      },
+      "date": "1470-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 12775.4,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 26
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 90.92,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 65.8,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 65.84,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 13566.3
+        }
+      },
+      "date": "1471-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 13566.3,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 27
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 91.88,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 65.8,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 65.36,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 14355.6
+        }
+      },
+      "date": "1472-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 14355.6,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 28
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 92.84,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 65.6,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 64.88,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 15144.2
+        }
+      },
+      "date": "1473-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 15144.2,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 29
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 93.8,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 65.6,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 64.4,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 15931.4
+        }
+      },
+      "date": "1474-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 15931.4,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 30
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 94.76,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 65.4,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 63.92,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 16717.6
+        }
+      },
+      "date": "1475-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 16717.6,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 31
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 95.72,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 65.4,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 63.44,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 17502.2
+        }
+      },
+      "date": "1476-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 17502.2,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 32
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 96.68,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 65.2,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 62.96,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 18285.8
+        }
+      },
+      "date": "1477-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 18285.8,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 33
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 97.64,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 65.1,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 62.48,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 19067.6
+        }
+      },
+      "date": "1478-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 19067.6,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 34
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 98.6,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 65.0,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 62.0,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 19847.6
+        }
+      },
+      "date": "1479-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 19847.6,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 35
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 99.56,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 64.8,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 61.52,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 20626.9
+        }
+      },
+      "date": "1480-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 20626.9,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 36
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 64.7,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 61.04,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 21404.1
+        }
+      },
+      "date": "1481-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 21404.1,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 37
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 64.5,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 60.56,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 22179.7
+        }
+      },
+      "date": "1482-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 22179.7,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 38
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 64.5,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 60.08,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 22954.2
+        }
+      },
+      "date": "1483-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 22954.2,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 39
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 64.3,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 59.6,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 23727.0
+        }
+      },
+      "date": "1484-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 23727.0,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 40
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 64.2,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 59.12,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 24498.0
+        }
+      },
+      "date": "1485-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 24498.0,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 41
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 64.1,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 58.64,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 25268.0
+        }
+      },
+      "date": "1486-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 25268.0,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 42
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 63.9,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 58.16,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 26036.5
+        }
+      },
+      "date": "1487-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 26036.5,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 43
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 63.8,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 57.68,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 26802.9
+        }
+      },
+      "date": "1488-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 26802.9,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 44
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 63.7,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 57.2,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 27568.4
+        }
+      },
+      "date": "1489-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 27568.4,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 45
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 63.6,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 56.72,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 28332.3
+        }
+      },
+      "date": "1490-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 28332.3,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 46
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 63.4,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 56.24,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 29094.5
+        }
+      },
+      "date": "1491-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 29094.5,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 47
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 63.3,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 55.76,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 29855.0
+        }
+      },
+      "date": "1492-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 29855.0,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 48
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 63.2,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 55.28,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 30614.4
+        }
+      },
+      "date": "1493-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 30614.4,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 49
+    },
+    {
+      "active_wars": 0,
+      "alive": 1,
+      "countries": {
+        "byzantium": {
+          "army_soldiers": 0,
+          "budget_net": 0.0,
+          "exhaustion": 4.7,
+          "galley_ships": 0,
+          "land": 0,
+          "stability": 100.0,
+          "tax_rate": 22.0,
+          "transport_ships": 0,
+          "treasury": 53.3
+        },
+        "ottomans": {
+          "army_soldiers": 2884,
+          "budget_net": 63.1,
+          "exhaustion": 0.0,
+          "galley_ships": 1,
+          "land": 11,
+          "stability": 54.8,
+          "tax_rate": 25.0,
+          "transport_ships": 0,
+          "treasury": 31372.2
+        }
+      },
+      "date": "1494-11-11",
+      "declared_total": 1,
+      "ended_total": 1,
+      "insolvent": 0,
+      "median_treasury": 31372.2,
+      "ships": 1,
+      "trade_pacts": 0,
+      "year": 50
+    }
+  ],
+  "audit_version": 2,
+  "battle_losses": {
+    "attacker": 716,
+    "defender": 2200
+  },
+  "battles": {
+    "captured": 1,
+    "repelled": 0,
+    "siege_started": 1
+  },
+  "countries": {
+    "byzantium": {
+      "alive_months": 10,
+      "army_months_below_full_supply": 0,
+      "army_months_low_supply": 0,
+      "army_upkeep_sum": 15.84,
+      "artillery_months": 0,
+      "at_war_months": 1,
+      "attack_orders": 0,
+      "blockaded_port_days": 10,
+      "cavalry_months": 3294,
+      "expenses_sum": 46.2,
+      "fleet_days_at_sea": 0,
+      "fort_upkeep_sum": 5.0,
+      "forts_built": 0,
+      "galley_stock": 0,
+      "infantry_months": 16506,
+      "infrastructure_built": 0,
+      "initial_treasury": 52.0,
+      "investment_spend": 0.0,
+      "maneuvers": 0,
+      "markets_built": 0,
+      "max_treasury": 53.3,
+      "min_treasury": 52.0,
+      "months": 600,
+      "name": "BİZANS",
+      "naval_upkeep_sum": 0.0,
+      "negative_months": 0,
+      "net_sum": 1.3,
+      "non_budget_change_sum": 0.0,
+      "peace_net_sum": 0.0,
+      "port_upkeep_sum": 2.0,
+      "provinces": 0,
+      "revolts": 0,
+      "stability": 100.0,
+      "supply_convoys": 0,
+      "tax_rate": 22.0,
+      "tax_sum": 19.0,
+      "trade_sum": 28.5,
+      "transport_stock": 0,
+      "treasury": 53.3,
+      "war_net_sum": 1.3
+    },
+    "ottomans": {
+      "alive_months": 600,
+      "army_months_below_full_supply": 0,
+      "army_months_low_supply": 0,
+      "army_upkeep_sum": 1391.13,
+      "artillery_months": 0,
+      "at_war_months": 1,
+      "attack_orders": 1,
+      "blockaded_port_days": 0,
+      "cavalry_months": 289080,
+      "expenses_sum": 8631.4,
+      "fleet_days_at_sea": 23,
+      "fort_upkeep_sum": 0.0,
+      "forts_built": 0,
+      "galley_stock": 1,
+      "infantry_months": 1447764,
+      "infrastructure_built": 44,
+      "initial_treasury": 135.0,
+      "investment_spend": 3976.0,
+      "maneuvers": 2,
+      "markets_built": 32,
+      "max_treasury": 31372.2,
+      "min_treasury": 80.0,
+      "months": 600,
+      "name": "OSMANLI",
+      "naval_upkeep_sum": 236.0,
+      "negative_months": 0,
+      "net_sum": 35261.2,
+      "non_budget_change_sum": 4012.0,
+      "peace_net_sum": 35250.6,
+      "port_upkeep_sum": 838.0,
+      "provinces": 11,
+      "revolts": 0,
+      "stability": 54.8,
+      "supply_convoys": 1,
+      "tax_rate": 25.0,
+      "tax_sum": 11872.5,
+      "trade_sum": 32020.1,
+      "transport_stock": 0,
+      "treasury": 31372.2,
+      "war_net_sum": 10.6
+    }
+  },
+  "days": 18262,
+  "disk_reload_and_60_day_continuation": true,
+  "end": "1494-11-11",
+  "extinctions": {
+    "byzantium": 309
+  },
+  "fictional_event_choice": "decline",
+  "headless_audit_ms": 914,
+  "linux_headless_peak_rss_kb": 142132,
+  "naval_events": {
+    "arrived": 1,
+    "berthed": 1
+  },
+  "observer": "byzantium",
+  "passive_player": true,
+  "phase": "before",
+  "save_version": 6,
+  "scenario_id": "marmara_source_1444",
+  "sieges": [
+    {
+      "attacker": "ottomans",
+      "duration_days": 31,
+      "end_day": 309,
+      "highest_progress": 79,
+      "outcome": "surrender",
+      "start_day": 278,
+      "target": "istanbul_byz"
+    }
+  ],
+  "start": "1444-11-11",
+  "summary": {
+    "active_at_horizon": 0,
+    "attacker_losses": 0,
+    "attacker_wins": 1,
+    "blockaded_port_days": 10,
+    "declared": 1,
+    "draws": 0,
+    "extinct": 1,
+    "fleet_days_at_sea": 23,
+    "mean_surrender_days": 31.0,
+    "negative_alive_country_months": 0,
+    "no_capture_peaces": 0,
+    "over_180d_without_capture": 0,
+    "repeat_pairs": 0,
+    "resolved": 1,
+    "sieges_started": 1,
+    "sieges_starved": 0,
+    "sieges_surrendered": 1,
+    "total_war_days": 36
+  },
+  "wars": [
+    {
+      "attacker": "ottomans",
+      "attacker_land": 10,
+      "attacker_land_end": 11,
+      "attacker_losses": 716,
+      "attacker_treasury": 107.0,
+      "captures_by_attacker": 1,
+      "captures_by_defender": 0,
+      "day": 273,
+      "defender": "byzantium",
+      "defender_land": 1,
+      "defender_land_end": 0,
+      "defender_losses": 2200,
+      "defender_treasury": 52.0,
+      "duration_days": 36,
+      "end_day": 309,
+      "end_reason": "eliminated",
+      "field_battles": 1,
+      "score": 30,
+      "sieges_started": 1
+    }
+  ],
+  "year_25_disk_reload_and_60_day_continuation": true,
+  "years": 50
+}

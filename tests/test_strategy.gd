@@ -83,7 +83,9 @@ func _test_budget_and_research() -> void:
     _check(state.local_defense("edirne") == defenders + 300, "fort adds actual local defenders")
     _check(state.defense_multiplier("edirne") > multiplier, "fort increases actual defense")
     var foreign_defense: float = state.defense_multiplier("constantinople")
-    state.countries["byzantium"]["technology"]["military"] = 1
+    state.countries["byzantium"]["technology"]["military"] = (
+        state.strategy.tech(state.countries["byzantium"], "military") + 1
+    )
     _check(state.defense_multiplier("constantinople") > foreign_defense, "defender's military tech improves defense")
     state.countries["byzantium"]["exhaustion"] = 100.0
     _check(state.defense_multiplier("constantinople") < foreign_defense, "exhaustion weakens defense")
@@ -160,7 +162,7 @@ func _test_cities_and_save_migration() -> void:
     legacy.erase("cities")
     var migrated: WorldState = _new_world()
     _check(migrated.apply_save_data(legacy), "v4 save migrates with city seed based on saved population")
-    _check(migrated.to_save_data()["save_version"] == 6, "v4 city migration upgrades to v6")
+    _check(migrated.to_save_data()["save_version"] == 7, "v4 city migration upgrades to v7")
     _check(
         (
             int(migrated.cities.cities[target]["population"])
@@ -321,14 +323,14 @@ func _test_unrest_and_ai() -> void:
     _check(venice["technology"]["commerce"] == 1, "peacetime AI invests in commerce knowledge")
     _check(ai.provinces["venice"]["infrastructure"] > 2, "wealthy AI also develops profitable infrastructure")
     ai.advance_days(9 * 31)  # AI-AI borders develop diplomatic ties while player stays out.
-    var key: String = WarDirector.pair_key("france", "burgundy")
-    _check(ai.strategy.relation("france", "burgundy") >= 25, "AI neighbors gradually improve relations")
+    var key: String = WarDirector.pair_key("austria", "poland")
+    _check(ai.strategy.relation("austria", "poland") >= 25, "peaceful AI neighbors gradually improve relations")
     _check(int(ai.strategy.trade_pacts.get(key, 0)) > ai.elapsed_days, "AI neighbors negotiate mutual trade")
-    _check(float(ai.monthly_balance("france")["trade"]) > 0.0, "AI pact enters the live economy")
-    _check(ai.countries["france"]["technology"]["commerce"] > 0, "AI researches rather than hoarding points")
+    _check(float(ai.monthly_balance("austria")["trade"]) > 0.0, "AI pact enters the live economy")
+    _check(ai.countries["austria"]["technology"]["commerce"] > 0, "AI researches rather than hoarding points")
     var bankrupt: WorldState = _new_world()
-    bankrupt.countries["france"]["treasury"] = -1000.0
-    bankrupt.countries["burgundy"]["treasury"] = -1000.0
+    bankrupt.countries["austria"]["treasury"] = -1000.0
+    bankrupt.countries["poland"]["treasury"] = -1000.0
     bankrupt.advance_days(10 * 31)
     _check(
         int(bankrupt.strategy.trade_pacts.get(key, 0)) <= bankrupt.elapsed_days,
@@ -348,7 +350,7 @@ func _test_save_validation_and_migration() -> void:
     _check(state.diplomacy.declare_war(state, "mamluks"), "save: second neighbor war")
     _check(state.issue_order(state.army_at("edirne"), "bursa"), "save: army march")
     var baseline: Dictionary = state.to_save_data()
-    _check(baseline["save_version"] == 6, "schema version six")
+    _check(baseline["save_version"] == 7, "schema version seven")
     _check(SaveManager.save_campaign(state, TEST_SAVE), "new complex campaign can be saved")
     var json: String = FileAccess.get_file_as_string(TEST_SAVE)
     _check(json.length() < 200000 and not json.contains('"parts"'), "save stays small and omits atlas geometry")
@@ -418,7 +420,7 @@ func _test_save_validation_and_migration() -> void:
             legacy["provinces"][id].erase(field)
     var migrated: WorldState = _new_world()
     _check(migrated.apply_save_data(legacy), "version 3 border-war save migrates")
-    _check(migrated.to_save_data()["save_version"] == 6, "version 3 save upgrades to version 6")
+    _check(migrated.to_save_data()["save_version"] == 7, "version 3 save upgrades to version 7")
     _check(migrated.diplomacy.is_at_war("ottomans", "mamluks"), "version 3 war survives migration")
     _check(migrated.armies[migrated.army_at("edirne")]["destination"] == "bursa", "version 3 march survives")
     _check(migrated.strategy.trade_pacts.is_empty(), "version 3 receives empty trade agreements")
@@ -428,7 +430,7 @@ func _test_save_validation_and_migration() -> void:
         not migrated.to_save_data().has("policy") and migrated.player_country()["policy"] == "balanced",
         "migration seeds balanced policy without adding bogus root fields"
     )
-    _check(migrated.apply_save_data(baseline), "saved version 6 can replace a migrated live campaign")
+    _check(migrated.apply_save_data(baseline), "saved version 7 can replace a migrated live campaign")
     _check(migrated.to_save_data() == baseline, "migration never leaves stale strategic fields")
 
     state.advance_days(5)

@@ -11,9 +11,10 @@ signal war_event(report: Dictionary)
 signal strategy_event(report: Dictionary)
 signal naval_event(report: Dictionary)
 signal siege_event(report: Dictionary)
+signal treaty_event(report: Dictionary)
 
 const SCENARIO_PATH := "res://data/scenarios/1444.json"
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 const RECRUIT_SIZE := 1000
 const RECRUIT_COST := 20
 const ARMY_UPKEEP_PER_THOUSAND := 0.8
@@ -32,6 +33,8 @@ var armies: Dictionary = {}  # aN -> aggregate infantry/cavalry/artillery, moral
 var naval: NavalDirector = NavalDirector.new()  # independent sea graph and fleet state
 var sieges: SiegeDirector = SiegeDirector.new()
 var diplomacy: WarDirector = WarDirector.new()
+var treaties: TreatyDirector = TreatyDirector.new()
+var living_ai: LivingAIDirector = LivingAIDirector.new()
 var strategy: StrategyDirector = StrategyDirector.new()
 var cities: CityDirector = CityDirector.new()
 var events: EventDirector = EventDirector.new()
@@ -83,7 +86,10 @@ func load_campaign(scenario_path: String = SCENARIO_PATH) -> bool:
     player_country_id = country_order[0]
     diplomacy.wars.clear()
     diplomacy.truces.clear()
+    treaties.clear()
     strategy.seed(self)
+    if not living_ai.configure(self):
+        return false
     if schema == 2:
         for relation in source["starting_relations"]:
             strategy.relations[WarDirector.pair_key(relation["a"], relation["b"])] = int(relation["value"])
@@ -244,13 +250,19 @@ func country_population(country_id: String) -> int:
     return total
 
 
-func monthly_balance(country_id: String) -> Dictionary:
+func monthly_balance(country_id: String, include_tribute: bool = true) -> Dictionary:
     var country: Dictionary = countries.get(country_id, {})
-    if country.is_empty():
-        return {"tax": 0.0, "trade": 0.0, "income": 0.0, "expenses": 0.0, "net": 0.0}
     var owned: Array[Dictionary] = get_country_provinces(country_id)
-    if owned.is_empty():
-        return {"tax": 0.0, "trade": 0.0, "income": 0.0, "expenses": 0.0, "net": 0.0}
+    if country.is_empty() or owned.is_empty():
+        return {
+            "tax": 0.0,
+            "trade": 0.0,
+            "income": 0.0,
+            "expenses": 0.0,
+            "net": 0.0,
+            "tribute_paid": 0.0,
+            "tribute_received": 0.0
+        }
     var taxable_production: float = 0.0
     var fort_upkeep: float = 0.0
     for province in owned:
@@ -263,13 +275,33 @@ func monthly_balance(country_id: String) -> Dictionary:
     )
     var trade: float = strategy.trade_income(self, country_id)
     var income: float = snappedf(taxes + trade, 0.1)
-    var expenses: float = 1.5 + owned.size() * 0.8 + fort_upkeep + naval.monthly_upkeep(country_id)
+    var expenses: float = (
+        1.5
+        + owned.size() * 0.8
+        + fort_upkeep
+        + naval.monthly_upkeep(country_id)
+        + strategy.administration_upkeep(self, country_id)
+    )
     for army in armies.values():
         if str(army["owner"]) == country_id:
             expenses += float(army["soldiers"]) / 1000.0 * ARMY_UPKEEP_PER_THOUSAND
     expenses = snappedf(expenses, 0.1)
+    var tribute_paid: float = 0.0
+    var tribute_received: float = 0.0
+    if include_tribute:
+        tribute_paid = treaties.tribute(self, country_id)
+        for subject in treaties.subjects_of(country_id):
+            tribute_received += treaties.tribute(self, subject)
+        income = snappedf(income + tribute_received, 0.1)
+        expenses = snappedf(expenses + tribute_paid, 0.1)
     return {
-        "tax": taxes, "trade": trade, "income": income, "expenses": expenses, "net": snappedf(income - expenses, 0.1)
+        "tax": taxes,
+        "trade": trade,
+        "income": income,
+        "expenses": expenses,
+        "tribute_paid": tribute_paid,
+        "tribute_received": tribute_received,
+        "net": snappedf(income - expenses, 0.1)
     }
 
 
@@ -520,6 +552,7 @@ func advance_day() -> void:
     sieges.advance_day(self)
     diplomacy.expire_truces(self)
     strategy.expire_pacts(self)
+    treaties.expire(self)
     diplomacy.run_weekly_ai(self)
     NavalAIDirector.ai_weekly(self, naval)
     sieges.ai_weekly(self)
@@ -636,7 +669,8 @@ func to_save_data() -> Dictionary:
             },
             "policy": str(country["policy"]),
             "policy_until": int(country["policy_until"]),
-            "exhaustion": _save_decimal(float(country["exhaustion"]))
+            "exhaustion": _save_decimal(float(country["exhaustion"])),
+            "administration": int(country["administration"])
         }
     for id in province_order:
         var province: Dictionary = provinces[id]
@@ -683,6 +717,8 @@ func to_save_data() -> Dictionary:
         "relations": strategy.relations.duplicate(true),
         "trade_pacts": strategy.trade_pacts.duplicate(true),
         "gift_cooldowns": strategy.gift_cooldowns.duplicate(true),
+        "treaties": treaties.save_data(),
+        "ai_goals": living_ai.goals.duplicate(true)
     }
     if int(scenario.get("schema_version", 1)) == 2:
         data["event_state"] = events.save_data()
@@ -729,6 +765,10 @@ func apply_save_data(data: Dictionary) -> bool:
             or not _valid_int(change.get("tax_rate", null), 10, 45)
             or not _valid_number(change.get("stability", null), 0.0, 100.0)
             or (version >= 4 and not strategy.validate_country(change, elapsed))
+            or (
+                version >= 7
+                and not _valid_int(change.get("administration", null), 0, StrategyDirector.MAX_ADMINISTRATION)
+            )
         ):
             return false
     for id in province_order:
@@ -786,6 +826,13 @@ func apply_save_data(data: Dictionary) -> bool:
                 self, data.get("sieges", null), saved_armies, saved_provinces, saved_wars, elapsed
             )
         )
+        or (
+            version >= 7
+            and (
+                not treaties.validate_save(self, data.get("treaties", null), saved_provinces, saved_wars, elapsed)
+                or not living_ai.validate_save(self, data.get("ai_goals", null), elapsed)
+            )
+        )
     ):
         return false
     var new_next_id: int = int(data["next_army_id"]) if version >= 2 else 1
@@ -819,6 +866,9 @@ func apply_save_data(data: Dictionary) -> bool:
             for field in ["unrest", "revolt_until", "fort"]:
                 provinces[id][field] = saved_provinces[id][field]
         strategy.restore(data)
+    if version >= 7:
+        for id in country_order:
+            countries[id]["administration"] = int(saved_countries[id]["administration"])
     # Older saves have no city entries: populate settlements from the *saved*
     # province population. A v5 save replaces the entire validated city state.
     if version >= 5:
@@ -857,6 +907,11 @@ func apply_save_data(data: Dictionary) -> bool:
         sieges.sieges.clear()
     if source_based:
         events.restore(data["event_state"])
+    treaties.clear()
+    living_ai.goals.clear()
+    if version >= 7:
+        treaties.restore(data["treaties"])
+        living_ai.restore(data["ai_goals"])
     values_changed.emit()
     return true
 
@@ -921,6 +976,9 @@ func _apply_monthly_change() -> void:
         var stability_delta: float = 0.08 if rate <= 30 else -0.08 * float(rate - 30)
         if rate <= 20:
             stability_delta = 0.35
+        # Paid civil service stabilizes the country; it never manufactures
+        # monthly money. The upkeep is in the same live budget above.
+        stability_delta += float(country["administration"]) * 0.10
         country["stability"] = snappedf(clampf(float(country["stability"]) + stability_delta, 0.0, 100.0), 0.01)
         if id == player_country_id:
             last_monthly_report = {"net": balance["net"], "trade": balance["trade"], "attrition": 0}

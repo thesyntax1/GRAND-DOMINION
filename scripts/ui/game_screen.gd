@@ -117,6 +117,7 @@ func _ready() -> void:
     world.siege_event.connect(_on_siege_event)
     world.war_event.connect(_on_war_event)
     world.strategy_event.connect(_on_strategy_event)
+    world.treaty_event.connect(_on_treaty_event)
     world.events.offered.connect(_on_event_offered)
     _map.province_selected.connect(_on_province_selected)
     _map.province_hovered.connect(_on_province_hovered)
@@ -489,6 +490,8 @@ func _build_diplomacy_panel() -> void:
     _peace_button.pressed.connect(_offer_selected_peace)
     _gift_button.pressed.connect(_send_gift)
     _trade_button.pressed.connect(_sign_trade)
+    for slot in _diplomacy_card.treaty_actions:
+        _diplomacy_card.treaty_actions[slot].pressed.connect(_apply_selected_treaty.bind(str(slot)))
 
 
 func _build_economy_panel() -> void:
@@ -796,6 +799,21 @@ func _on_strategy_event(report: Dictionary) -> void:
         _show_status(message)
 
 
+func _on_treaty_event(report: Dictionary) -> void:
+    # Player trade already has a localized StrategyPanel message. The treaty
+    # signal additionally records every AI–AI trade for the audit, not UI spam.
+    if report["kind"] == "trade" or world.player_country_id not in [str(report["actor"]), str(report["target"])]:
+        return
+    var kind: String = str(report["kind"])
+    var action: String = str(report["type"])
+    var other: String = str(report["target"] if report["actor"] == world.player_country_id else report["actor"])
+    var label: String = str(world.countries[other]["short_name"])
+    var text: String = "%s · %s: %s" % [label, kind.capitalize(), action.capitalize()]
+    if action == "aid":
+        text += " · %.1f D gerçek yardım" % float(report["amount"])
+    _show_status(text)
+
+
 func _on_tax_changed(value: float) -> void:
     if world.set_tax_rate(world.player_country_id, int(value)):
         _show_status("Vergi oranı %%%d oldu; yeni aylık bilanço hesaplandı." % int(value))
@@ -874,6 +892,12 @@ func _send_gift() -> void:
 
 func _sign_trade() -> void:
     world.strategy.sign_trade(world, diplomatic_country_id)
+
+
+func _apply_selected_treaty(slot: String) -> void:
+    var action: String = str(_diplomacy_card.action_by_slot.get(slot, ""))
+    if action != "":
+        world.treaties.apply(world, action, world.player_country_id, diplomatic_country_id)
 
 
 func _toggle_country() -> void:

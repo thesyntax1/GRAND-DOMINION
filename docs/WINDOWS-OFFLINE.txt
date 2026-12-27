@@ -21,10 +21,15 @@ ve DIVAN bulunur. Sehir pazari aylik ticareti artirir; sehirler ayri
 fethedilebilir eyalet degildir. Limanda gemi yap, FILO ile ayri deniz
 grafinda seyret; tasima gemilerine ordu yukle ve kalesiz dusman limanina
 cikar. ORDU ile piyade/suvari/topcu topla, komutan egit; kaleli hedefte
-kusatma erzagi ve ekipmani yonet. Kayit v6, eski v1-v5'i acar.
+kusatma erzagi ve ekipmani yonet. Kayit v7, eski v1-v6 seferlerini acar.
+DIPLO panelinde sureli saldirmazlik/ittifak/himaye/koalisyon secenekleri ve
+fesih sonuclari gorunur. Komsu devletler arasinda ticaret gercek aylik geliri,
+bagli devlet haraci ise iki tarafin gercek hazinesini degistirir. Savunma
+antlasmalari komsulari savasa katar veya ulasilamayan ortaga ucretli yardim
+saglar; oyuncu adina kendiliginden gonullu sozlesme imzalanmaz.
 Senaryo secimindeki ek Bogazlar dilimi iki donemsel siyasi yayilim ile
 bugunku kiyinin kesisimidir: 1444 idari siniri ve nufus sayimi DEGILDIR.
 Eski atlas deniz baglari kara ordusu hareketine acik degildir; FILO ayri
 rota kullanir. Limanlar tarihsel envanter degildir. Kurgusal olaylar gercek
-tarihsel olay gibi sunulmaz. Ittifak/vasallik ve tum dunya yoktur.
-Grafik FPS/RAM hedef cihazda olculmedi.
+tarihsel olay gibi sunulmaz. 1444-2026, tum dunya/2000 eyalet ve 100+ devlet
+bu surumde YOKTUR. Grafik FPS/RAM hedef cihazda olculmedi.

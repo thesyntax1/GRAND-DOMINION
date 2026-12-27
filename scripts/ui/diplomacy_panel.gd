@@ -11,6 +11,10 @@ var declare_button: Button
 var peace_button: Button
 var gift_button: Button
 var trade_button: Button
+var treaty_summary: Label
+var treaty_hint: Label
+var treaty_actions: Dictionary = {}
+var action_by_slot: Dictionary = {}
 
 
 func configure(state: WorldState) -> void:
@@ -58,13 +62,31 @@ func _ready() -> void:
     gift_button.add_theme_font_size_override("font_size", 11)
     gift_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     exchanges.add_child(gift_button)
-    trade_button = UIStyle.button("TİCARET  ·  20 D", true)
+    trade_button = UIStyle.button("TİCARET  ·  10 D", true)
     trade_button.add_theme_font_size_override("font_size", 11)
     trade_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     exchanges.add_child(trade_button)
     trade_hint = UIStyle.label("", 12, UIStyle.MUTED)
     trade_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     column.add_child(trade_hint)
+    column.add_child(UIStyle.divider())
+    column.add_child(UIStyle.section("BAĞLAYICI ANTLAŞMALAR"))
+    treaty_summary = UIStyle.label("", 12, UIStyle.TEXT, true)
+    treaty_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(treaty_summary)
+    for row_kinds in [["nonaggression", "alliance"], ["vassalage", "submit"], ["coalition", "independence"]]:
+        var row := HBoxContainer.new()
+        row.add_theme_constant_override("separation", 8)
+        column.add_child(row)
+        for kind in row_kinds:
+            var button: Button = UIStyle.button("", true)
+            button.add_theme_font_size_override("font_size", 11)
+            button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+            row.add_child(button)
+            treaty_actions[kind] = button
+    treaty_hint = UIStyle.label("", 11, UIStyle.MUTED)
+    treaty_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    column.add_child(treaty_hint)
 
 
 func refresh(target: String) -> void:
@@ -84,6 +106,12 @@ func refresh(target: String) -> void:
         trade_button.tooltip_text = "Ticaret için yabancı komşu seç."
         trade_hint.text = "Elçi: ilişki +20  ·  anlaşma: 360 gün gelir."
         trade_hint.tooltip_text = trade_hint.text
+        treaty_summary.text = "Seçilen devletin süreli bağları burada görünür."
+        action_by_slot.clear()
+        treaty_hint.text = "Kurallar ve fesih sonuçları düğmelerde gösterilir."
+        for kind in treaty_actions:
+            treaty_actions[kind].disabled = true
+            treaty_actions[kind].tooltip_text = "Yabancı bir devlet seç."
         return
     var name: String = str(world.countries[target]["name"])
     var declaration: Dictionary = world.diplomacy.war_preview(world, target)
@@ -145,3 +173,72 @@ func refresh(target: String) -> void:
     trade_button.tooltip_text = str(trade["reason"])
     trade_hint.text = "İlişki %+d  ·  %s" % [world.strategy.relation(world.player_country_id, target), trade["reason"]]
     trade_hint.tooltip_text = trade_hint.text + " Elçi: " + str(gift["reason"])
+    _refresh_treaties(target)
+
+
+func _refresh_treaties(target: String) -> void:
+    var player: String = world.player_country_id
+    var key: String = WarDirector.pair_key(player, target)
+    var ties: TreatyDirector = world.treaties
+    var lines: Array[String] = []
+    for entry in [[ties.nonaggression, "SALDIRMAZLIK"], [ties.alliances, "İTTİFAK"]]:
+        var pact: Dictionary = entry[0]
+        if pact.has(key):
+            lines.append("%s · %d gün" % [entry[1], int(pact[key]["until"]) - world.elapsed_days])
+    if ties.overlord_of(player) == target:
+        lines.append(
+            (
+                "BAĞIMLI · %d gün; aylık %.1f D haraç"
+                % [int(ties.vassals[player]["until"]) - world.elapsed_days, ties.tribute(world, player)]
+            )
+        )
+    if ties.overlord_of(target) == player:
+        lines.append(
+            (
+                "HİMAYE · %d gün; aylık %.1f D gelir"
+                % [int(ties.vassals[target]["until"]) - world.elapsed_days, ties.tribute(world, target)]
+            )
+        )
+    if ties.coalitions.get(target, {}).has(player):
+        lines.append("KOALİSYON · %d üye" % ties.coalitions[target].size())
+    treaty_summary.text = (
+        "  ·  ".join(lines) if not lines.is_empty() else "Etkin ittifak / saldırmazlık / bağlılık yok."
+    )
+    treaty_summary.tooltip_text = treaty_summary.text
+    var choices: Dictionary = {
+        "nonaggression":
+        [
+            "break_nonaggression" if ties.nonaggression.has(key) else "nonaggression",
+            "NAP'I FESHET" if ties.nonaggression.has(key) else "SALDIRMAZLIK"
+        ],
+        "alliance":
+        [
+            "break_alliance" if ties.alliances.has(key) else "alliance",
+            "İTTİFAKI FESHET" if ties.alliances.has(key) else "İTTİFAK"
+        ],
+        "vassalage":
+        [
+            "release" if ties.overlord_of(target) == player else "vassalage",
+            "SERBEST BIRAK" if ties.overlord_of(target) == player else "HİMAYE ET"
+        ],
+        "submit": ["submit", "HİMAYE İSTE"],
+        "coalition":
+        [
+            "leave_coalition" if ties.coalitions.get(target, {}).has(player) else "coalition",
+            "KOALİSYONDAN ÇIK" if ties.coalitions.get(target, {}).has(player) else "KOALİSYONA KATIL"
+        ],
+        "independence": ["independence", "BAĞIMSIZLIK"]
+    }
+    for slot in treaty_actions:
+        var action: String = str(choices[slot][0])
+        var button: Button = treaty_actions[slot]
+        var decision: Dictionary = ties.preview(world, action, player, target)
+        action_by_slot[slot] = action
+        button.text = str(choices[slot][1])
+        button.disabled = not decision["allowed"]
+        button.tooltip_text = str(decision["reason"])
+    treaty_hint.text = (
+        "Sözleşmeler savaş yolunu değiştirir; müttefik/koalisyon gerçek sınırda savaşa,"
+        + " uzakta ücretli yardıma gider."
+    )
+    treaty_hint.tooltip_text = "Bozulan NAP veya ittifak: −6 istikrar, −30 ilişki ve 360 gün yeniden imza yasağı."

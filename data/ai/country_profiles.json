@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "note": "Illustrative opening tendencies, not historical measurements or scripted country fates. The same polity uses the same weights in either scenario. Live strength, neighbors, finances, exhaustion, trust and recent threats override them.",
+  "traits": ["expansionist", "defensive", "commercial", "naval", "diplomatic", "opportunistic"],
+  "default": {"expansionist": 2, "defensive": 3, "commercial": 3, "naval": 1, "diplomatic": 3, "opportunistic": 2},
+  "countries": {
+    "ottomans": {"expansionist": 4, "defensive": 2, "commercial": 2, "naval": 2, "diplomatic": 2, "opportunistic": 3},
+    "byzantium": {"expansionist": 1, "defensive": 5, "commercial": 3, "naval": 2, "diplomatic": 4, "opportunistic": 2},
+    "france": {"expansionist": 3, "defensive": 3, "commercial": 3, "naval": 1, "diplomatic": 3, "opportunistic": 2},
+    "england": {"expansionist": 2, "defensive": 3, "commercial": 3, "naval": 5, "diplomatic": 3, "opportunistic": 2},
+    "scotland": {"expansionist": 1, "defensive": 5, "commercial": 2, "naval": 2, "diplomatic": 4, "opportunistic": 2},
+    "burgundy": {"expansionist": 3, "defensive": 3, "commercial": 4, "naval": 1, "diplomatic": 3, "opportunistic": 3},
+    "castile": {"expansionist": 3, "defensive": 3, "commercial": 3, "naval": 3, "diplomatic": 3, "opportunistic": 2},
+    "aragon": {"expansionist": 3, "defensive": 3, "commercial": 4, "naval": 3, "diplomatic": 3, "opportunistic": 2},
+    "portugal": {"expansionist": 2, "defensive": 3, "commercial": 4, "naval": 5, "diplomatic": 4, "opportunistic": 2},
+    "naples": {"expansionist": 2, "defensive": 3, "commercial": 3, "naval": 3, "diplomatic": 3, "opportunistic": 3},
+    "papacy": {"expansionist": 1, "defensive": 4, "commercial": 3, "naval": 1, "diplomatic": 5, "opportunistic": 2},
+    "venice": {"expansionist": 2, "defensive": 3, "commercial": 5, "naval": 5, "diplomatic": 4, "opportunistic": 2},
+    "austria": {"expansionist": 2, "defensive": 4, "commercial": 3, "naval": 1, "diplomatic": 5, "opportunistic": 2},
+    "hungary": {"expansionist": 2, "defensive": 4, "commercial": 2, "naval": 1, "diplomatic": 4, "opportunistic": 3},
+    "poland": {"expansionist": 2, "defensive": 4, "commercial": 3, "naval": 1, "diplomatic": 4, "opportunistic": 2},
+    "lithuania": {"expansionist": 2, "defensive": 4, "commercial": 2, "naval": 0, "diplomatic": 4, "opportunistic": 2},
+    "muscovy": {"expansionist": 4, "defensive": 3, "commercial": 2, "naval": 0, "diplomatic": 2, "opportunistic": 4},
+    "mamluks": {"expansionist": 2, "defensive": 4, "commercial": 3, "naval": 2, "diplomatic": 3, "opportunistic": 2},
+    "brandenburg": {"expansionist": 3, "defensive": 4, "commercial": 2, "naval": 1, "diplomatic": 3, "opportunistic": 4},
+    "bohemia": {"expansionist": 2, "defensive": 4, "commercial": 3, "naval": 0, "diplomatic": 4, "opportunistic": 2},
+    "morocco": {"expansionist": 2, "defensive": 3, "commercial": 4, "naval": 3, "diplomatic": 3, "opportunistic": 3},
+    "hafsids": {"expansionist": 2, "defensive": 4, "commercial": 3, "naval": 3, "diplomatic": 3, "opportunistic": 2},
+    "zayyanids": {"expansionist": 2, "defensive": 4, "commercial": 2, "naval": 2, "diplomatic": 4, "opportunistic": 3}
+  }
+}

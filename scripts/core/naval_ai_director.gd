@@ -13,19 +13,25 @@ static func ai_monthly(world: WorldState, naval: NavalDirector) -> void:
                 enemy = true
                 break
         var treasury: float = float(world.countries[country_id]["treasury"])
+        var mood: Dictionary = world.living_ai.situation(world, country_id)
+        var net: float = float(world.monthly_balance(country_id)["net"])
         if enemy:
-            if treasury < NavalDirector.SHIP_COST["galleys"] + 70:
+            if treasury < NavalDirector.SHIP_COST["galleys"] + 70 or net < 0.0:
                 continue
-        elif treasury < 220.0 or float(world.monthly_balance(country_id)["net"]) < 1.0:
+        elif treasury < 220.0 or net < 1.0:
             continue
         var existing: int = 0
         for fleet in naval.fleets.values():
             if fleet["owner"] == country_id:
                 existing += int(fleet["ships"]["galleys"])
-        # One affordable home-port galley guards trade against an opportunistic
-        # one-ship blockade; active wars may still fund up to three galleys.
-        # No peacetime sorties or transport/landing behavior is fabricated.
-        if existing >= (3 if enemy else 1):
+        # A naval/commercial government can fund a *second* real escort when
+        # trade actually exists. Land-focused governments keep one; wars can
+        # justify three. All ships pay the regular price and monthly upkeep.
+        var trade_exposure: float = world.strategy.trade_income(world, country_id)
+        var peacetime_cap: int = (
+            2 if mood["naval"] >= 4.0 and trade_exposure >= 5.0 and treasury >= 300.0 and net >= 2.0 else 1
+        )
+        if existing >= (3 if enemy else peacetime_cap):
             continue
         for province_id in world.province_order:
             if not naval.ports.has(province_id):

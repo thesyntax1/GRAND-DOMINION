@@ -131,6 +131,13 @@ static func finish_siege(world: WorldState, army_id: String, target: String) -> 
         return
     var owner: String = str(world.armies[army_id]["owner"])
     var defender: String = str(world.provinces[target]["owner"])
+    var garrison: String = world.army_at(target)
+    var defender_retreat: String = ""
+    if garrison != "" and garrison != army_id:
+        # A relief/recruitment army can be in a besieged city at surrender.
+        # Evacuate it to its *own* adjacent land (or disband if encircled)
+        # BEFORE relocating the besieger; never merge enemy formations.
+        defender_retreat = world._retreat_army(garrison, target)
     world.provinces[target]["owner"] = owner
     world.provinces[target]["fort"] = maxi(0, int(world.provinces[target]["fort"]) - 1)
     var result_id: String = world._relocate_army(army_id, target)
@@ -146,7 +153,7 @@ static func finish_siege(world: WorldState, army_id: String, target: String) -> 
         "militia": 0,
         "attack_power": 0.0,
         "defense_power": 0.0,
-        "defender_retreat": "",
+        "defender_retreat": defender_retreat,
         "siege": true
     }
     world._publish_military_report(report)

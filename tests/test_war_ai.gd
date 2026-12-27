@@ -293,7 +293,7 @@ func _test_save_validation_and_migration() -> void:
     legacy["armies"][army_id]["days_left"] = 5
     var migrated: WorldState = _new_world("ottomans")
     _check(migrated.apply_save_data(legacy), "version 2 military campaign migrates")
-    _check(migrated.to_save_data()["save_version"] == 6, "migrated save upgrades to version 5")
+    _check(migrated.to_save_data()["save_version"] == 7, "migrated save upgrades to version 7")
     _check(migrated.diplomacy.is_at_war("ottomans", "byzantium"), "v2 hostile march gains a war instead of being lost")
     migrated.advance_days(5)
     _check(migrated.provinces["constantinople"]["owner"] == "ottomans", "migrated attack still resolves")

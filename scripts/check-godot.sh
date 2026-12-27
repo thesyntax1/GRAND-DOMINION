@@ -62,4 +62,6 @@ printf '\nOrdu/filo/kuşatma düğmeleri ve iki hedef çözünürlük sınanıyo
 run_check --script res://tests/test_expansion_ui.gd
 printf '\nİki senaryoda on yıllık denge, AI toparlanması, kuşatma, filo ve kayıt testi çalıştırılıyor...\n'
 run_check --script res://tests/test_balance.gd
+printf '\nYaşayan antlaşmalar, AI uyarlaması, sivil idare, v6/v7 kayıt ve diplomasi paneli sınanıyor...\n'
+run_check --script res://tests/test_living_world.gd
 printf '\nGodot 4.8 ve proje doğrulandı.\n'
