@@ -29,7 +29,9 @@ func _capture() -> void:
             "historical-menu",
             "historical-event",
             "historical-naval",
-            "historical-siege"
+            "historical-siege",
+            "balance-west",
+            "balance-marmara"
         ]
     ):
         push_error("Unknown visual snapshot: " + view)
@@ -52,15 +54,21 @@ func _capture() -> void:
         # honest without resampling or padding the rendered frame.
         root.content_scale_size = requested
 
-    var source_based: bool = view.begins_with("historical-")
+    var source_based: bool = view.begins_with("historical-") or view == "balance-marmara"
     var scenario_id: String = ScenarioCatalog.MARMARA_ID if source_based else ScenarioCatalog.DEFAULT_ID
     var state := WorldState.new()
-    var country: String = "england" if view == "naval" else "ottomans"
+    var country: String = "england" if view in ["naval", "balance-west"] else "ottomans"
+    if view == "balance-marmara":
+        country = "byzantium"
     if not state.load_campaign(ScenarioCatalog.path_for(scenario_id)) or not state.choose_country(country):
         push_error("The requested campaign could not be opened for the screenshot.")
         quit(1)
         return
-    if view == "historical-event":
+    if view in ["balance-west", "balance-marmara"]:
+        if not _prepare_balance_snapshot(state, view):
+            quit(1)
+            return
+    elif view == "historical-event":
         state.advance_days(2)  # The explicitly fictional supply decision is pending.
     elif view == "naval":
         for i in range(3):
@@ -89,7 +97,13 @@ func _capture() -> void:
         await process_frame
         if view in ["city", "historical-city"]:
             screen._context_dock.select("cities")
-        elif view == "economy":
+        elif view in ["economy", "balance-west", "balance-marmara"]:
+            if view == "balance-west":
+                screen._map.select_province("lothian")
+                screen._map.focus_on_province("lothian")
+            elif view == "balance-marmara":
+                screen._map.select_province("istanbul_byz")
+                screen._map.focus_on_province("istanbul_byz")
             screen._context_dock.select("economy")
         elif view in ["naval", "historical-naval"]:
             if view == "historical-naval":
@@ -135,6 +149,29 @@ func _capture() -> void:
         return
     print("VISUAL CAPTURE: ", path, " (", image.get_width(), "x", image.get_height(), ")")
     quit(0)
+
+
+func _prepare_balance_snapshot(state: WorldState, view: String) -> bool:
+    # Exactly the same passive policy and 10-year horizon as balance_audit.gd.
+    # Switching country AFTER the run only changes which economy the UI shows.
+    var target_year: int = state.year + 10
+    var target_month: int = state.month
+    var target_day: int = state.day
+    for _step in range(10 * 366 + 1):
+        if state.year == target_year and state.month == target_month and state.day == target_day:
+            break
+        state.advance_day()
+        if state.events.pending_id != "" and not state.events.choose(state, "decline"):
+            push_error("Cannot dismiss the fictional balance-screen event.")
+            return false
+    if state.year != target_year or state.month != target_month or state.day != target_day:
+        push_error("The balance screen did not reach its exact decade anniversary.")
+        return false
+    var inspected_country: String = "scotland" if view == "balance-west" else "ottomans"
+    if not state.choose_country(inspected_country):
+        push_error("The balance screen's inspected country did not survive the decade.")
+        return false
+    return true
 
 
 func _prepare_historical_siege(state: WorldState) -> bool:
