@@ -171,7 +171,8 @@ func _test_early_ai_peace() -> void:
 
 
 func _test_artillery_siege() -> void:
-    for scenario_id in ScenarioCatalog.ids():
+    # Ottoman/Byzantine siege baselines are intentionally the original pair.
+    for scenario_id in [ScenarioCatalog.DEFAULT_ID, ScenarioCatalog.MARMARA_ID]:
         var plain: int = _siege_days(scenario_id, false)
         var with_artillery: int = _siege_days(scenario_id, true)
         _check(plain >= 40 and plain < 60, scenario_id + " remains a supplied, non-instant siege")
@@ -211,7 +212,9 @@ func _siege_days(scenario_id: String, artillery: bool) -> int:
 
 
 func _test_decade_and_disk_checkpoints() -> void:
-    for scenario_id in ScenarioCatalog.ids():
+    # Preserve the original two-scenario decade fixtures; Britain has a new
+    # independent simulation/disk continuation test.
+    for scenario_id in [ScenarioCatalog.DEFAULT_ID, ScenarioCatalog.MARMARA_ID]:
         var observers: Array[String] = ["england", "ottomans"]
         if scenario_id == ScenarioCatalog.MARMARA_ID:
             observers = ["byzantium", "ottomans"]

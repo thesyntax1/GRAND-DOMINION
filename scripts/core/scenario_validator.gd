@@ -19,12 +19,59 @@ static func valid_start_date(source: Dictionary) -> bool:
     var date: Variant = source.get("start_date", null)
     return (
         (date is Dictionary)
-        and WorldState._valid_int(date.get("year", null), 1444, 10000)
+        and WorldState._valid_int(date.get("year", null), 1, 10000)
         and WorldState._valid_int(date.get("month", null), 1, 12)
         and WorldState._valid_int(
             date.get("day", null), 1, WorldState._days_in_month(int(date["year"]), int(date["month"]))
         )
     )
+
+
+static func valid_historical_snapshot(source: Dictionary) -> bool:
+    # Separate source/dates registry: do not turn an arbitrary start_date edit
+    # into a playable 1066/1914 campaign without a vetted matching snapshot.
+    var index: Dictionary = WorldState._read_json("res://data/historical/campaign_index.json")
+    if index.get("schema_version", null) != 1 or not (index.get("snapshots", null) is Array):
+        return false
+    var found: bool = false
+    var seen: Dictionary = {}
+    for raw in index["snapshots"]:
+        if not (raw is Dictionary):
+            return false
+        var id: String = str(raw.get("id", ""))
+        if id == "" or seen.has(id) or ScenarioCatalog.path_for(id) != raw.get("scenario", ""):
+            return false
+        seen[id] = true
+        if id != str(source.get("id", "")):
+            continue
+        if (
+            raw.get("date", null) != source.get("start_date", null)
+            or raw.get("atlas", "") != source.get("map", "")
+            or str(raw.get("source_status", "")) == ""
+        ):
+            return false
+        if raw.has("initial_owners"):
+            if not (raw["initial_owners"] is Dictionary) or not (source.get("provinces", null) is Array):
+                return false
+            var owners: Dictionary = {}
+            for province in source.get("provinces", []):
+                if not (province is Dictionary) or owners.has(str(province.get("id", ""))):
+                    return false
+                owners[str(province["id"])] = province.get("owner", "")
+            if owners != raw["initial_owners"]:
+                return false
+        if raw.has("capitals"):
+            if not (raw["capitals"] is Dictionary) or not (source.get("countries", null) is Array):
+                return false
+            var capitals: Dictionary = {}
+            for country in source.get("countries", []):
+                if not (country is Dictionary) or capitals.has(str(country.get("id", ""))):
+                    return false
+                capitals[str(country["id"])] = country.get("capital", "")
+            if capitals != raw["capitals"]:
+                return false
+        found = true
+    return found
 
 
 static func valid_source_cell(world: WorldState, geometry: Dictionary, province: Dictionary) -> bool:
@@ -35,8 +82,9 @@ static func valid_source_cell(world: WorldState, geometry: Dictionary, province:
     var period: Variant = origin.get("period", null) if origin is Dictionary else null
     var anchor: Variant = geometry.get("anchor", null)
     var parts: Variant = geometry.get("parts", null)
+    var status: String = str(province.get("administrative_status", ""))
     if (
-        province.get("administrative_status", "") != "modern_reference_cell_not_1444_province"
+        status not in ["modern_reference_cell_not_1444_province", "polity_footprint_not_admin_province"]
         or province.get("source_cell", "") != geometry["id"]
         or not (origin is Dictionary)
         or str(origin.get("political_name", "")) != str(countries[province["owner"]].get("source_polity", ""))
@@ -56,6 +104,10 @@ static func valid_source_cell(world: WorldState, geometry: Dictionary, province:
         or not WorldState._valid_number(anchor[1], 0.0, float(atlas["bounds"][1]))
     ):
         return false
+    if status == "modern_reference_cell_not_1444_province" and str(origin.get("modern_admin1", "")) == "":
+        return false
+    if status == "polity_footprint_not_admin_province" and str(origin.get("land_mask", "")) == "":
+        return false
     var anchor_point := Vector2(float(anchor[0]), float(anchor[1]))
     var inside: bool = false
     for raw in parts:
@@ -73,6 +125,55 @@ static func valid_source_cell(world: WorldState, geometry: Dictionary, province:
             polygon.append(Vector2(float(point[0]), float(point[1])))
         inside = inside or Geometry2D.is_point_in_polygon(anchor_point, polygon)
     return inside
+
+
+static func valid_city_points(world: WorldState) -> bool:
+    # Optional metadata for sourced places. Legacy illustrative cities keep
+    # their original centroid/nearby markers and unmodified save identities.
+    var entries: Variant = world.atlas.get("city_points", null)
+    if entries == null:
+        for province in world.provinces.values():
+            if province.get("administrative_status", "") == "polity_footprint_not_admin_province":
+                return false
+        return true
+    if not (entries is Array) or entries.size() != world.cities.cities.size():
+        return false
+    var seen: Dictionary = {}
+    for raw in entries:
+        if not (raw is Dictionary):
+            return false
+        var id: String = str(raw.get("city_id", ""))
+        var position: Variant = raw.get("point", null)
+        if (
+            seen.has(id) or not world.cities.cities.has(id)
+            or not (position is Array) or position.size() != 2
+            or str(raw.get("modern_place", "")) == ""
+            or str(raw.get("coordinate_source", "")) == ""
+            or str(raw.get("confidence", "")) == ""
+            or not WorldState._valid_number(position[0], 0.0, float(world.atlas["bounds"][0]))
+            or not WorldState._valid_number(position[1], 0.0, float(world.atlas["bounds"][1]))
+        ):
+            return false
+        seen[id] = true
+        var province_id: String = str(world.cities.cities[id]["province"])
+        var inside: bool = false
+        var point := Vector2(float(position[0]), float(position[1]))
+        for part in world.atlas_by_id[province_id]["parts"]:
+            var path := PackedVector2Array()
+            for vertex in part:
+                path.append(Vector2(float(vertex[0]), float(vertex[1])))
+            inside = inside or Geometry2D.is_point_in_polygon(point, path)
+        if not inside:
+            return false
+    for country_id in world.country_order:
+        var capital: String = str(world.countries[country_id]["capital"])
+        var city_id: String = str(world.cities.by_province[capital][0])
+        if (
+            not seen.has(city_id)
+            or str(world.cities.cities[city_id]["name"]) != str(world.countries[country_id].get("capital_city", ""))
+        ):
+            return false
+    return true
 
 
 static func valid_starting_metadata(world: WorldState, source: Dictionary) -> bool:

@@ -64,7 +64,11 @@ func load_campaign(scenario_path: String = SCENARIO_PATH) -> bool:
         return false
     if (
         schema == 2
-        and (not ScenarioValidator.valid_bounds(map_source) or not ScenarioValidator.valid_start_date(source))
+        and (
+            not ScenarioValidator.valid_bounds(map_source)
+            or not ScenarioValidator.valid_start_date(source)
+            or not ScenarioValidator.valid_historical_snapshot(source)
+        )
     ):
         return false
 
@@ -151,6 +155,8 @@ func _load_geometry(source: Dictionary, schema: int) -> bool:
         return false
     var city_source: Dictionary = _read_json(str(source.get("cities", "")))
     if city_source.is_empty() or not cities.load_catalog(self, city_source):
+        return false
+    if schema == 2 and not ScenarioValidator.valid_city_points(self):
         return false
 
     return true
@@ -746,7 +752,7 @@ func apply_save_data(data: Dictionary) -> bool:
     var saved_player: String = str(data.get("player_country_id", ""))
     if (
         not countries.has(saved_player)
-        or not _valid_int(saved_date.get("year", null), 1444, 10000)
+        or not _valid_int(saved_date.get("year", null), int(scenario["start_date"]["year"]), 10000)
         or not _valid_int(saved_date.get("month", null), 1, 12)
         or not _valid_int(saved_date.get("elapsed_days", null), 0, 100000000)
     ):
@@ -755,6 +761,21 @@ func apply_save_data(data: Dictionary) -> bool:
     var new_month: int = int(saved_date["month"])
     var elapsed: int = int(saved_date["elapsed_days"])
     if not _valid_int(saved_date.get("day", null), 1, _days_in_month(new_year, new_month)):
+        return false
+    var start: Dictionary = scenario["start_date"]
+    if (
+        (new_year == int(start["year"]) and new_month < int(start["month"]))
+        or (
+            new_year == int(start["year"]) and new_month == int(start["month"])
+            and int(saved_date["day"]) < int(start["day"])
+        )
+        or (
+            elapsed == 0 and (
+                new_year != int(start["year"]) or new_month != int(start["month"])
+                or int(saved_date["day"]) != int(start["day"])
+            )
+        )
+    ):
         return false
     for id in country_order:
         if not saved_countries.has(id) or not (saved_countries[id] is Dictionary):

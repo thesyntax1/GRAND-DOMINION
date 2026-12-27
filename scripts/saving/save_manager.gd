@@ -5,6 +5,7 @@ extends RefCounted
 
 const SLOT_PATH := "user://saves/campaign_1.json"
 const MARMARA_SLOT_PATH := "user://saves/marmara_source_1444.json"
+const BRITAIN_SLOT_PATH := "user://saves/britain_polity_1444.json"
 
 
 static func slot_path(scenario_id: String) -> String:
@@ -12,6 +13,8 @@ static func slot_path(scenario_id: String) -> String:
         return SLOT_PATH
     if scenario_id == ScenarioCatalog.MARMARA_ID:
         return MARMARA_SLOT_PATH
+    if scenario_id == ScenarioCatalog.BRITAIN_ID:
+        return BRITAIN_SLOT_PATH
     return ""
 
 

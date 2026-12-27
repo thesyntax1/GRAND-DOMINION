@@ -145,13 +145,17 @@ func configure(world: WorldState, is_preview: bool = false) -> void:
         for raw in entry.get("overview_paths", []):
             overview.append(_to_path(raw))
         _frontiers.append({"a": str(entry["a"]), "b": str(entry["b"]), "paths": edges, "overview_paths": overview})
-    # The atlas intentionally has coarse province polygons. These are settlement
-    # *points*, not invented city boundaries. Keep both dots within their region.
+    # Only the new sourced pilot has independently audited modern place points.
+    # Older atlas dots remain the original representative positions; no new
+    # per-city Nodes and no runtime GIS/files are introduced.
+    var sourced_points: Dictionary = {}
+    for entry in state.atlas.get("city_points", []):
+        sourced_points[str(entry["city_id"])] = Vector2(float(entry["point"][0]), float(entry["point"][1]))
     for province_id in state.province_order:
         var ids: Array = state.cities.by_province[province_id]
         var shape: Dictionary = _shapes_by_id[province_id]
-        _city_points[ids[0]] = shape["anchor"]
-        _city_points[ids[1]] = _nearby_point_inside(shape)
+        _city_points[ids[0]] = sourced_points.get(str(ids[0]), shape["anchor"])
+        _city_points[ids[1]] = sourced_points.get(str(ids[1]), _nearby_point_inside(shape))
     for city_id in _city_points:
         var point: Vector2 = _city_points[city_id]
         var radius: float = 10.0 / MIN_ZOOM
@@ -221,14 +225,15 @@ func focus_on_province(province_id: String) -> void:
 
 
 func frame_source_theatre() -> void:
-    # Unlike the ordinary capital focus, this small atlas needs both Edirne
-    # and the Byzantine source cell in the visible area LEFT of the inspector.
-    # Fit the entire regional atlas, then shift it west by a modest amount;
-    # keep province focus and regular pan/zoom available after opening.
-    if state == null or preview_mode or str(state.scenario.get("id", "")) != ScenarioCatalog.MARMARA_ID:
+    # Fit either small regional atlas LEFT of the inspector, without changing
+    # the user's subsequent province focus, pan or zoom controls.
+    if state == null or preview_mode:
+        return
+    var scenario_id: String = str(state.scenario.get("id", ""))
+    if scenario_id not in [ScenarioCatalog.MARMARA_ID, ScenarioCatalog.BRITAIN_ID]:
         return
     zoom = clampf(minf(size.x / _world_size.x, size.y / _world_size.y) * 0.93, MIN_ZOOM, MAX_ZOOM)
-    pan = Vector2(-70, 0)
+    pan = Vector2(-115, 0) if scenario_id == ScenarioCatalog.BRITAIN_ID else Vector2(-70, 0)
     queue_redraw()
 
 
@@ -620,8 +625,14 @@ func _draw_fleets() -> void:
         var location: String = str(group["location"])
         var point: Vector2
         if location.begins_with("p:"):
-            var port_anchor: Array = state.atlas_by_id[location.substr(2)]["anchor"]
-            point = world_to_screen(Vector2(float(port_anchor[0]), float(port_anchor[1]))) + Vector2(0, 20)
+            var province_id: String = location.substr(2)
+            var port_anchor: Array = state.atlas_by_id[province_id]["anchor"]
+            var port_point := Vector2(float(port_anchor[0]), float(port_anchor[1]))
+            for city_id in state.cities.by_province[province_id]:
+                if state.cities.cities[city_id]["role"] == "port" and _city_points.has(city_id):
+                    port_point = _city_points[city_id]
+                    break
+            point = world_to_screen(port_point) + Vector2(0, 20)
         else:
             var sea_anchor: Array = state.naval.zones[location.substr(2)]["anchor"]
             point = world_to_screen(Vector2(float(sea_anchor[0]), float(sea_anchor[1]))) + Vector2(0, 19)
@@ -728,7 +739,11 @@ func _draw_map_labels() -> void:
         var capital_id: String = state.active_capital(country_id)
         if not _shapes_by_id.has(capital_id):
             continue
-        var point: Vector2 = world_to_screen(_shapes_by_id[capital_id]["anchor"])
+        var capital_point: Vector2 = _shapes_by_id[capital_id]["anchor"]
+        var center_id: String = str(state.cities.by_province[capital_id][0])
+        if _city_points.has(center_id):
+            capital_point = _city_points[center_id]
+        var point: Vector2 = world_to_screen(capital_point)
         if not _on_screen(point):
             continue
         _draw_capital(point, country_id == highlighted_country)

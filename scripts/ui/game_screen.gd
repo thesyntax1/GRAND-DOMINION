@@ -221,7 +221,9 @@ func _build_top_bar() -> void:
     row.add_child(identity)
     identity.add_child(
         UIStyle.label(
-            "1444 / BOĞAZLAR" if int(world.scenario.get("schema_version", 1)) == 2 else "1444  /  BATI AVRASYA",
+            ("%d / BRİTANYA" % world.year if str(world.scenario.get("id", "")) == ScenarioCatalog.BRITAIN_ID
+            else ("%d / BOĞAZLAR" % world.year if int(world.scenario.get("schema_version", 1)) == 2
+                else "%d  /  BATI AVRASYA" % world.year)),
             10,
             UIStyle.GOLD_SOFT
         )
@@ -567,10 +569,19 @@ func _refresh_values() -> void:
     _country_government.text = str(country["government"])
     var hub: String = world.active_capital(world.player_country_id)
     _capital_label.text = (
-        ("Başkent: " if hub == str(country["capital"]) else "Geçici merkez: ") + str(world.provinces[hub]["name"])
+        ("Başkent: " if hub == str(country["capital"]) else "Geçici merkez: ")
+        + str(country.get("capital_city", world.provinces[hub]["name"]) if hub == str(country["capital"])
+              else world.provinces[hub]["name"])
         if hub != ""
         else "Yönetim merkezi yok"
     )
+    _capital_label.tooltip_text = ""
+    if str(world.scenario.get("id", "")) == ScenarioCatalog.BRITAIN_ID and hub == str(country["capital"]):
+        _capital_label.tooltip_text = (
+            "Tarihsel rol: %s · %s · Modern kent noktası sarayın 1444 konumu değildir."
+            % [world.atlas["sources"]["capital_evidence"].get(world.player_country_id, ""),
+               world.atlas["sources"]["capital_confidence"].get(world.player_country_id, "")]
+        )
     _treasury_label.text = "%.1f D" % float(country["treasury"])
     _top_income.text = "+%.1f D" % float(balance["income"])
     _top_income.tooltip_text = "+%.1f vergi  +%.1f ticaret (aylık)" % [balance["tax"], balance["trade"]]
@@ -974,7 +985,11 @@ func _show_status(message: String) -> void:
 func _clear_status() -> void:
     if _status_label != null:
         _status_label.text = (
-            "KAYNAK DİLİMİ · Dönemsel yayılım / modern hücre · sınır ve nüfus yaklaşık; deniz kara yolu değil"
+            (
+                "SİYASİ PİLOT · 1444 yaklaşık yayılım / modern kıyı ve kent noktası · nüfus oyun dengesi"
+                if str(world.scenario.get("id", "")) == ScenarioCatalog.BRITAIN_ID
+                else "KAYNAK DİLİMİ · Dönemsel yayılım / modern hücre · sınır ve nüfus yaklaşık; deniz kara yolu değil"
+            )
             if int(world.scenario.get("schema_version", 1)) == 2
             else "Haritayı sürükle · noktaya tıkla: şehir · F: divan · M: huzur · BOŞLUK: duraklat"
         )
@@ -982,7 +997,7 @@ func _clear_status() -> void:
 
 
 func _focus_start() -> void:
-    if str(world.scenario.get("id", "")) == ScenarioCatalog.MARMARA_ID:
+    if str(world.scenario.get("id", "")) in [ScenarioCatalog.MARMARA_ID, ScenarioCatalog.BRITAIN_ID]:
         _map.frame_source_theatre()
         return
     _map.zoom = maxf(_map.zoom, 1.25)

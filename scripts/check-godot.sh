@@ -56,6 +56,8 @@ printf '\nStrateji arayüzü ve 23 devletin panel yerleşimi sınanıyor...\n'
 run_check --script res://tests/test_strategy_ui.gd
 printf '\nKaynaklı Boğazlar atlası, olay, seçim, kayıt ve eski sefer uyumu sınanıyor...\n'
 run_check --script res://tests/test_historical.gd
+printf '\n1444 Britanya siyasi pilotunda kaynak, sınır, AI, ordu, deniz ve kayıt sınanıyor...\n'
+run_check --script res://tests/test_britain.gd
 printf '\nBirlik türleri, filolar, abluka, kuşatma, eski kayıt göçü ve 750 günlük seferler sınanıyor...\n'
 run_check --script res://tests/test_expansion.gd
 printf '\nOrdu/filo/kuşatma düğmeleri ve iki hedef çözünürlük sınanıyor...\n'

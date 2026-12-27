@@ -70,7 +70,7 @@ func _build_left_panel() -> void:
     column.add_theme_constant_override("separation", 8)
     card.add_child(column)
 
-    column.add_child(UIStyle.label("GRAND DOMINION  /  1444", 11, UIStyle.GOLD))
+    column.add_child(UIStyle.label("GRAND DOMINION  /  %d" % preview_state.year, 11, UIStyle.GOLD))
     column.add_child(UIStyle.spacer(10))
     var sigil := TextureRect.new()
     sigil.texture = preload("res://assets/icons/sigil.svg")
@@ -105,10 +105,15 @@ func _build_left_panel() -> void:
     column.add_child(UIStyle.divider())
     column.add_child(UIStyle.spacer(5))
     var source_based: bool = int(preview_state.scenario.get("schema_version", 1)) == 2
+    var britain: bool = str(preview_state.scenario["id"]) == ScenarioCatalog.BRITAIN_ID
     var counts: String = (
-        "%d DEVLET   /   %d REFERANS HÜCRESİ   /   %d TEMSİLİ YERLEŞİM"
-        if source_based
-        else "23 DEVLET   /   50 EYALET   /   100 YERLEŞİM"
+        "%d DEVLET   /   %d SİYASİ OYUN EYALETİ   /   %d KAYNAKLI KENT"
+        if britain
+        else (
+            "%d DEVLET   /   %d REFERANS HÜCRESİ   /   %d TEMSİLİ YERLEŞİM"
+            if source_based
+            else "23 DEVLET   /   50 EYALET   /   100 YERLEŞİM"
+        )
     )
     column.add_child(
         UIStyle.label(
@@ -131,8 +136,13 @@ func _build_left_panel() -> void:
     var scope: Label = UIStyle.label(
         (
             (
-                "Kaynak dilimi: dönemsel Cliopatria yayılımı + bugünkü Natural Earth hücreleri. "
-                + "Boşluklar atanmadı; 1444 idari sınırları ve nüfus sayımı değildir. CC BY 4.0."
+                "Dönemsel Cliopatria siyasi yayılımı + bugünkü Natural Earth ana ada kıyısı. "
+                + "İki oyun eyaleti county değildir; boşluklar atanmadı. Kent noktaları modern, nüfus ve ordu oyun dengesidir. CC BY 4.0."
+                if britain
+                else (
+                    "Kaynak dilimi: dönemsel Cliopatria yayılımı + bugünkü Natural Earth hücreleri. "
+                    + "Boşluklar atanmadı; 1444 idari sınırları ve nüfus sayımı değildir. CC BY 4.0."
+                )
             )
             if source_based
             else "Bu bölgesel dilimde eyalet sınırları ve kent nüfusları şematiktir; 1444 tarihsel sayımı değildir."
@@ -165,11 +175,14 @@ func _build_country_panel() -> void:
     _scenario_option = OptionButton.new()
     UIStyle.style_button(_scenario_option)
     _scenario_option.custom_minimum_size = Vector2(0, 38)
-    _scenario_option.tooltip_text = "Varsayılan şematik sefer veya kaynaklı Boğazlar denemesi. Kayıtlar ayrıdır."
+    _scenario_option.tooltip_text = "Üç ayrı sefer ve kayıt. Diğer başlangıç tarihleri henüz kaynaklı/doğrulanmış değil."
     for id in ScenarioCatalog.ids():
-        _scenario_option.add_item(
-            "Batı Avrasya · şematik" if id == ScenarioCatalog.DEFAULT_ID else "Boğazlar · kaynak dilimi"
-        )
+        var label: String = "Batı Avrasya · şematik"
+        if id == ScenarioCatalog.MARMARA_ID:
+            label = "Boğazlar · kaynak dilimi"
+        elif id == ScenarioCatalog.BRITAIN_ID:
+            label = "Britanya ana ada · 1444 siyasi pilot"
+        _scenario_option.add_item(label)
     _scenario_option.select(ScenarioCatalog.ids().find(str(preview_state.scenario["id"])))
     _scenario_option.item_selected.connect(_on_scenario_selected)
     column.add_child(_scenario_option)
@@ -247,7 +260,7 @@ func _update_selection() -> void:
         "%s\n\nBaşkent  %s\nEyalet  %d\nNüfus  %s\nHazine  %.0f duka"
         % [
             country["government"],
-            capital["name"],
+            country.get("capital_city", capital["name"]),
             preview_state.get_country_provinces(_selected_country_id).size(),
             UIStyle.format_number(preview_state.country_population(_selected_country_id)),
             float(country["treasury"])

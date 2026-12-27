@@ -16,7 +16,9 @@ func _run() -> void:
         quit(1)
         return
     var output: Dictionary = {"phase": args[0], "scenarios": {}}
-    for scenario_id in ScenarioCatalog.ids():
+    # Controlled Ottoman/Byzantine comparisons were authored for the original
+    # two scenarios, not for the independently tested Britain polity pilot.
+    for scenario_id in [ScenarioCatalog.DEFAULT_ID, ScenarioCatalog.MARMARA_ID]:
         var source_based: bool = scenario_id == ScenarioCatalog.MARMARA_ID
         var base: WorldState = _world(scenario_id)
         if base == null:

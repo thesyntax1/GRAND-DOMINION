@@ -30,6 +30,33 @@ jobs:
         run: |
           python -m pip install -r tools/historical/requirements.txt
           python tools/historical/test_atlas.py
+          python tools/historical/test_britain.py
+
+  historical-source-rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download pinned upstream Git blobs and reproduce both political atlases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install -r tools/historical/requirements.txt
+          mkdir -p .local/historical
+          fetch_blob() {
+            gh api "repos/$1/git/blobs/$2" --jq '.content' | base64 -d > ".local/historical/$3"
+          }
+          fetch_blob Seshat-Global-History-Databank/cliopatria 9957104d328475236a292584349d7170aba016d4 cliopatria-v0.2.2.zip
+          fetch_blob nvkelso/natural-earth-vector 2d76878175b8054acd9c5a52917ee9ea59a36fc5 ne_10m_land.geojson
+          fetch_blob nvkelso/natural-earth-vector bea6b3567d415123ca75123c2aa1619076bf2250 ne_10m_geography_marine_polys.geojson
+          fetch_blob nvkelso/natural-earth-vector 376fb028c390a7a23213800ae4babaa6f534a0f3 ne_10m_populated_places.geojson
+          fetch_blob nvkelso/natural-earth-vector 4a8438f98ac7dfec7dc1739b1eaf91398ad33f22 ne_10m_admin_1_states_provinces.geojson
+          python tools/historical/build_marmara.py --check
+          python tools/historical/build_britain.py --check
 
   visual-capture:
     # Temporary visual-review job; only this session's branch may publish a snapshot.
@@ -48,32 +75,35 @@ jobs:
           sudo apt-get install -y xvfb libgl1-mesa-dri libgl1
           ./scripts/install-godot.sh
           .local/bin/godot --headless --path . --import
-      - name: Render real Living World alliance, treaty and budget frames
+      - name: Render real Living World and Britain pilot frames
         run: |
           set -euo pipefail
-          for setting in '1280x720 living-west' '1366x768 living-marmara' '1366x768 living-budget'; do
+          for setting in '1280x720 living-west' '1366x768 living-marmara' '1366x768 living-budget' '1280x720 britain-game' '1366x768 britain-menu' '1366x768 britain-city'; do
             read -r resolution view <<< "$setting"
             timeout 90s xvfb-run -a -s "-screen 0 1366x768x24" \
               .local/bin/godot --path . --rendering-driver opengl3 \
               --resolution "$resolution" --windowed \
               --script res://tools/visual_capture.gd -- "$view" "$resolution"
           done
-          ls -lh build/visual/living-*.png
-          echo "::notice title=Captured Godot frames::$(ls build/visual/living-*.png | tr '\n' ';')"
-      - name: Publish only new Living World screenshots (archive older balance evidence)
+          ls -lh build/visual/{living,britain}-*.png
+          echo "::notice title=Captured Godot frames::$(ls build/visual/{living,britain}-*.png | tr '\n' ';')"
+      - name: Publish real Living World and Britain screenshots (archive older balance evidence)
         run: |
           set -euo pipefail
           mkdir -p docs/screenshots
           cp build/visual/living-west_1280x720.png docs/screenshots/living-west-1280.png
           cp build/visual/living-marmara_1366x768.png docs/screenshots/living-marmara-1366.png
           cp build/visual/living-budget_1366x768.png docs/screenshots/living-budget-1366.png
+          cp build/visual/britain-game_1280x720.png docs/screenshots/britain-game-1280.png
+          cp build/visual/britain-menu_1366x768.png docs/screenshots/britain-menu-1366.png
+          cp build/visual/britain-city_1366x768.png docs/screenshots/britain-city-1366.png
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/screenshots/living-*.png
+          git add docs/screenshots/living-*.png docs/screenshots/britain-*.png
           if git diff --cached --quiet; then
-            echo 'The rendered Living World screenshots are unchanged.'
+            echo 'The rendered Living World/Britain screenshots are unchanged.'
           else
-            git commit -m 'Capture actual Living World treaty and budget frames [skip ci]'
+            git commit -m 'Capture actual Living World and Britain pilot frames [skip ci]'
             if ! git push origin "$GITHUB_REF_NAME" >build/visual/publish.log 2>&1; then
               echo "::error title=Screenshot publish failed::$(tail -n 3 build/visual/publish.log | tr '\n' ' ')"
               exit 1

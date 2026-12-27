@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "note": "Only explicitly listed, source-based regional snapshots are playable. Dates absent here have no established ownership/capital geometry and are not selectable. The schematic legacy campaign keeps its original independent path.",
+  "snapshots": [
+    {
+      "id": "marmara_source_1444",
+      "date": {"year": 1444, "month": 11, "day": 11},
+      "scenario": "res://data/scenarios/marmara_1444.json",
+      "atlas": "res://data/maps/atlas_marmara_1444.json",
+      "source_status": "period_polity_with_modern_reference_cells"
+    },
+    {
+      "id": "britain_polity_1444",
+      "date": {"year": 1444, "month": 1, "day": 1},
+      "scenario": "res://data/scenarios/britain_1444.json",
+      "atlas": "res://data/maps/atlas_britain_1444.json",
+      "source_status": "period_polity_footprints_not_historical_counties",
+      "initial_owners": {"england_main": "england", "scotland_main": "scotland"},
+      "capitals": {"england": "england_main", "scotland": "scotland_main"}
+    }
+  ]
+}

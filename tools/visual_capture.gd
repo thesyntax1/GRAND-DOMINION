@@ -34,7 +34,10 @@ func _capture() -> void:
             "balance-marmara",
             "living-west",
             "living-marmara",
-            "living-budget"
+            "living-budget",
+            "britain-game",
+            "britain-menu",
+            "britain-city"
         ]
     ):
         push_error("Unknown visual snapshot: " + view)
@@ -58,9 +61,16 @@ func _capture() -> void:
         root.content_scale_size = requested
 
     var source_based: bool = view.begins_with("historical-") or view in ["balance-marmara", "living-marmara"]
-    var scenario_id: String = ScenarioCatalog.MARMARA_ID if source_based else ScenarioCatalog.DEFAULT_ID
+    var scenario_id: String = (
+        ScenarioCatalog.BRITAIN_ID if view.begins_with("britain-")
+        else (ScenarioCatalog.MARMARA_ID if source_based else ScenarioCatalog.DEFAULT_ID)
+    )
     var state := WorldState.new()
-    var country: String = "england" if view in ["naval", "balance-west", "living-west", "living-budget"] else "ottomans"
+    var country: String = (
+        "scotland" if view == "britain-city"
+        else ("england" if view.begins_with("britain-") or view in ["naval", "balance-west", "living-west", "living-budget"]
+            else "ottomans")
+    )
     if view == "balance-marmara":
         country = "byzantium"
     if not state.load_campaign(ScenarioCatalog.path_for(scenario_id)) or not state.choose_country(country):
@@ -72,11 +82,11 @@ func _capture() -> void:
         quit(1)
         return
 
-    if view in ["menu", "historical-menu"]:
+    if view in ["menu", "historical-menu", "britain-menu"]:
         var menu: MainMenu = MENU.instantiate() as MainMenu
         menu.configure(state)
         root.add_child(menu)
-        if view == "historical-menu":
+        if view in ["historical-menu", "britain-menu"]:
             menu._country_option.select(1)
             menu._on_country_selected(1)
     else:
@@ -92,8 +102,8 @@ func _capture() -> void:
     # The dummy headless renderer never emits frame_post_draw. Allow a fixture
     # check for the new views, but never mistake that for a real screenshot.
     if DisplayServer.get_name() == "headless":
-        if view.begins_with("living-"):
-            print("LIVING VISUAL FIXTURE: PASS (state/UI only; no rendered screenshot)")
+        if view.begins_with("living-") or view.begins_with("britain-"):
+            print("VISUAL FIXTURE: PASS (state/UI only; no rendered screenshot)")
             quit(0)
             return
         push_error("Visual capture needs a graphical Godot session, not --headless.")
@@ -172,8 +182,11 @@ func _prepare_visual_state(state: WorldState, view: String) -> Dictionary:
 
 
 func _configure_drawer(screen: GameScreen, state: WorldState, view: String, living_target: String) -> bool:
-    if view in ["city", "historical-city"]:
+    if view in ["city", "historical-city", "britain-city"]:
         screen._context_dock.select("cities")
+        if view == "britain-city":
+            screen._map.zoom = 1.25
+            screen._map.focus_on_province("scotland_main")
     elif view in ["economy", "balance-west", "balance-marmara"]:
         if view == "balance-west":
             screen._map.select_province("lothian")

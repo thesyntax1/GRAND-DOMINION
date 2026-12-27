@@ -115,7 +115,12 @@ func refresh() -> void:
     var province_total: int = int(province["population"])
     var share: int = roundi(float(city_total) / float(province_total) * 100.0) if province_total > 0 else 0
     _share.text = "%d yerleşim  ·  %s kentli (eyaletin %%%d'ü)" % [ids.size(), UIStyle.format_number(city_total), share]
-    if int(world.scenario.get("schema_version", 1)) == 2:
+    if str(world.scenario.get("id", "")) == ScenarioCatalog.BRITAIN_ID:
+        _share.tooltip_text = (
+            "Kent adları kaynaklıdır; haritadaki noktalar Natural Earth 10m bugünkü konumlarıdır, "
+            + "1444 kent sınırları değildir. Kent nüfusu ve pazar düzeyi yalnız oyun dengesidir."
+        )
+    elif int(world.scenario.get("schema_version", 1)) == 2:
         _share.tooltip_text = "İki temsili oyun yerleşimi; konum/ad ve nüfus tarihsel kent kaydı değildir."
     for index in range(ids.size()):
         var city: Dictionary = world.cities.cities[ids[index]]
@@ -126,6 +131,10 @@ func refresh() -> void:
             if index == 0
             else str(CityDirector.ROLE_NAMES[city["role"]])
         )
+        if str(world.scenario.get("id", "")) == ScenarioCatalog.BRITAIN_ID:
+            var evidence: String = str(world.atlas["sources"]["city_evidence"].get(city["name"], ""))
+            var confidence: String = str(world.atlas["sources"]["city_confidence"].get(city["name"], ""))
+            button.tooltip_text += " · Modern NE kent noktası; tarihsel rol: " + evidence + " · " + confidence
         UIStyle.style_button(button, ids[index] == selected_city_id)
         button.alignment = HORIZONTAL_ALIGNMENT_LEFT
         button.add_theme_font_size_override("font_size", 12)

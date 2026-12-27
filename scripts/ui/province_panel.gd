@@ -107,15 +107,29 @@ func show_source_metadata(world: WorldState, province_id: String) -> void:
     source_note.visible = source_based
     if source_based:
         var reference: Dictionary = world.atlas_by_id[province_id]["source"]
-        source_note.text = (
-            "KAYNAK HÜCRESİ · %s (%d–%d) / bugünkü %s"
-            % [reference["political_name"], reference["period"][0], reference["period"][1], reference["modern_admin1"]]
-        )
-        source_note.tooltip_text = (
-            "Dönemsel yaklaşık siyasi yayılım + modern Natural Earth ADM1 kesişimi. "
-            + "1444 idari sınırı değildir; mevcut oyun sahipliği kaynaktan sonra değişebilir. "
-            + "Seshat Cliopatria v0.2.2 (CC BY 4.0)."
-        )
+        var footprint: bool = world.provinces[province_id]["administrative_status"] == "polity_footprint_not_admin_province"
+        if footprint:
+            source_note.text = (
+                "SİYASİ YAYILIM · %s (%d–%d) / ana ada; county değil"
+                % [reference["political_name"], reference["period"][0], reference["period"][1]]
+            )
+            source_note.tooltip_text = (
+                "Cliopatria v0.2.2 dönemsel yaklaşık siyasi yayılımı (CC BY 4.0) ∩ "
+                + "Natural Earth 10m bugünkü ana ada kıyısı (public domain). "
+                + "1444 tarihli idari eyalet/county değil; kaynakta boş bölgeler atanmadı. "
+                + "Sahiplik oyun başladıktan sonra değişebilir. Kaynak: docs/HISTORICAL-CAMPAIGN-PLAN.md."
+            )
+            production.tooltip_text = "Üretim, arazi sınıfı ve altyapı: temsili oyun dengesi; tarihsel hasılat değildir."
+        else:
+            source_note.text = (
+                "KAYNAK HÜCRESİ · %s (%d–%d) / bugünkü %s"
+                % [reference["political_name"], reference["period"][0], reference["period"][1], reference["modern_admin1"]]
+            )
+            source_note.tooltip_text = (
+                "Dönemsel yaklaşık siyasi yayılım + modern Natural Earth ADM1 kesişimi. "
+                + "1444 idari sınırı değildir; mevcut oyun sahipliği kaynaktan sonra değişebilir. "
+                + "Seshat Cliopatria v0.2.2 (CC BY 4.0)."
+            )
         population.tooltip_text = "Temsili oyun nüfusu; tarihsel sayım değildir."
 
 
@@ -180,6 +194,16 @@ func refresh(world: WorldState, province_id: String) -> void:
         "Yalnızca senaryoda tanımlanan limanlar gemi kurabilir. Denizdeki düşman kadırgaları "
         + "yerel ticareti ve kuşatma hızını etkiler; bu kara geçidi değildir."
     )
+    if port_level > 0 and str(world.scenario.get("id", "")) == ScenarioCatalog.BRITAIN_ID:
+        for city_id in world.cities.by_province[province_id]:
+            var city: Dictionary = world.cities.cities[city_id]
+            if city["role"] == "port":
+                port.tooltip_text += (
+                    " %s: %s · %s · Seviye/filo 1444 kaydı değil, oyun dengesidir."
+                    % [city["name"], world.atlas["sources"]["port_evidence"].get(city["name"], ""),
+                       world.atlas["sources"]["port_confidence"].get(city["name"], "")]
+                )
+                break
     if world.sieges.sieges.has(province_id):
         var siege_state: Dictionary = world.sieges.sieges[province_id]
         siege.text = "%%%d  ·  savunma morali %d" % [siege_state["progress"], siege_state["morale"]]

@@ -304,8 +304,8 @@ func _test_screen_and_map() -> void:
     root.add_child(menu)
     await process_frame
     _check(
-        menu._scenario_option.item_count == 2 and menu._scenario_option.selected == 1,
-        "menu explicitly selects the optional source slice"
+        menu._scenario_option.item_count == 3 and menu._scenario_option.selected == 1,
+        "menu preserves the optional Boğazlar selection alongside the new pilot"
     )
     _check(
         menu._country_option.item_count == 2 and menu._country_info.text.contains("Başkent"),

@@ -1,0 +1,62 @@
+{
+  "id": "britain_polity_1444",
+  "title": "1444 · Britanya ana ada (kaynaklı siyasi pilot)",
+  "description": "Cliopatria dönemsel İngiltere/İskoçya siyasi yayılımı, modern Natural Earth ana ada kıyısı ve kaynaklı kent noktaları. 1 Ocak yalnız oyun başlangıcıdır, sınırların gün bazında kesinliği değildir. Ada dışı topraklar, 1444 idari eyaletleri, sayım ve tam Britanya dahil değildir.",
+  "source_year": 1444,
+  "start_date": {"year": 1444, "month": 1, "day": 1},
+  "extent": [-8.5, 49.5, 2.7, 59.5],
+  "bounds": [1100, 800],
+  "countries": [
+    {
+      "id": "england", "source_name": "Kingdom of England", "source_period": [1440, 1449],
+      "source_member_of": "(Kingdom of England)",
+      "name": "İngiltere Krallığı", "short_name": "İNGİLTERE", "color": "#5e7ea3",
+      "capital": "england_main", "capital_city": "Londra", "capital_place": "London",
+      "capital_evidence": "https://historicengland.org.uk/whats-new/research/back-issues/london-archaeology-and-characterisation/",
+      "capital_confidence": "orta: tarihsel yönetim merkezi rolü; 1444 gününe özgü başkent kaydı değil",
+      "government": "Krallık", "treasury": 130, "tax_rate": 25, "stability": 73
+    },
+    {
+      "id": "scotland", "source_name": "Kingdom of Scotland", "source_period": [1344, 1474],
+      "source_member_of": "",
+      "name": "İskoçya Krallığı", "short_name": "İSKOÇYA", "color": "#a37b67",
+      "capital": "scotland_main", "capital_city": "Edinburgh", "capital_place": "Edinburgh",
+      "capital_evidence": "https://consultationhub.edinburgh.gov.uk/sfc/onte-whs-draft-plan/supporting_documents/Old%20and%20New%20Town%20WHS%20MP%2020172022%20report.pdf",
+      "capital_confidence": "yüksek: 1437'den beri başkent rolü; modern nokta tarihsel saray sınırı değildir",
+      "government": "Krallık", "treasury": 108, "tax_rate": 24, "stability": 71
+    }
+  ],
+  "provinces": [
+    {
+      "id": "england_main", "name": "İngiltere · ana ada", "owner": "england",
+      "population": 390000, "production": 19, "terrain": "plains", "infrastructure": 1, "fort": 0,
+      "cities": [["Londra", "town", 1, "London"], ["Southampton", "port", 1, "Southampton"]]
+    },
+    {
+      "id": "scotland_main", "name": "İskoçya · ana ada", "owner": "scotland",
+      "population": 220000, "production": 12, "terrain": "hills", "infrastructure": 1, "fort": 1,
+      "cities": [["Edinburgh", "town", 1, "Edinburgh"], ["Dundee", "port", 1, "Dundee"]]
+    }
+  ],
+  "ports": [
+    {
+      "province": "england_main", "city": "Southampton", "zone": "english_channel", "initial_level": 1,
+      "historical_evidence": "https://historicengland.org.uk/education/schools-resources/educational-images/west-gate-southampton-hampshire-cc39-00404",
+      "historical_confidence": "orta-yüksek: ortaçağ iskele/1415 gemiye biniş belgeli; 1444 kapasitesi bilinmiyor"
+    },
+    {
+      "province": "scotland_main", "city": "Dundee", "zone": "north_sea", "initial_level": 1,
+      "historical_evidence": "https://www.dundeecity.gov.uk/sites/default/files/publications/Port%20of%20Dundee.pdf",
+      "historical_confidence": "orta: şehir arşivine göre 11. yüzyıldan beri olduğu düşünülür; 1444 durumu/kapasitesi doğrulanmadı"
+    }
+  ],
+  "seas": [
+    {"source_name": "English Channel", "id": "english_channel", "name": "İngiliz Kanalı"},
+    {"source_name": "North Sea", "id": "north_sea", "name": "Kuzey Denizi"}
+  ],
+  "starting_armies": [
+    {"country": "england", "province": "england_main", "soldiers": 3400},
+    {"country": "scotland", "province": "scotland_main", "soldiers": 3000}
+  ],
+  "starting_relations": []
+}
