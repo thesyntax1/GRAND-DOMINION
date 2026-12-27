@@ -36,6 +36,10 @@ run_check() {
   fi
 }
 
+# Godot indexes ignored build/ scripts even though the export preset excludes them.
+# Exclude temporary diagnostics from the global class registry before import.
+mkdir -p -- "$root/build"
+touch -- "$root/build/.gdignore"
 printf '\nProje içe aktarılıyor...\n'
 run_check --import
 printf '\nAna sahne çalıştırılıyor...\n'

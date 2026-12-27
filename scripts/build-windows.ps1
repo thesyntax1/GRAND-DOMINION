@@ -17,6 +17,8 @@ $editorHash = 'a7e86c1dcbf8a1846f5f26c3d35a2bdd222459b5fc74c52f13f4422941e38001'
 $templateHash = 'b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78'
 
 New-Item -ItemType Directory -Force -Path $toolDir, $editorDir, $packageDir, $distDir | Out-Null
+# Git-ignored scratch scripts in build/ must not shadow exported global classes.
+New-Item -ItemType File -Force -Path (Join-Path $root 'build\.gdignore') | Out-Null
 
 function Get-PinnedDownload([string]$url, [string]$path, [string]$expected) {
     if ((Test-Path $path) -and (Get-FileHash -Path $path -Algorithm SHA256).Hash.ToLowerInvariant() -eq $expected) {

@@ -12,6 +12,9 @@ fi
 
 stage="$root/build/windows-launcher"
 mkdir -p -- "$stage/Licenses" "$root/downloads"
+# Ignored build/ can hold scratch .gd files with duplicate class_name values;
+# do not let them enter the global script registry for the exported PCK.
+touch -- "$root/build/.gdignore"
 "$godot" --headless --path "$root" --import >"$stage/import.log" 2>&1
 "$godot" --headless --path "$root" --export-pack 'Windows Desktop' "$stage/GRAND-DOMINION.pck" >"$stage/export.log" 2>&1
 (cd "$stage" && "$godot" --headless --verbose --main-pack GRAND-DOMINION.pck --quit-after 8 >pack-smoke.log 2>&1)
@@ -23,21 +26,26 @@ if ! grep -q 'res://scripts/ui/main.gdc' "$stage/pack-smoke.log"; then
   echo 'Dışa aktarılan paket ana sahneyi yüklemedi.' >&2
   exit 1
 fi
-# The menu smoke opens only the default scenario. Verify that the *pack index*
-# also contains both naval JSON resources, not just their paths in a scenario.
-python3 - "$stage/GRAND-DOMINION.pck" <<'PY'
+# Menu smoke opens only the default scenario. Verify the actual PCK contents
+# for both campaigns, atlases, city markets and sea graphs against this checkout.
+python3 - "$stage/GRAND-DOMINION.pck" "$root" <<'PY'
 import json
 from pathlib import Path
 import struct
 import sys
 
 packed = Path(sys.argv[1]).read_bytes()
+root = Path(sys.argv[2])
 assert packed[:4] == b'GDPC', 'Expected Godot 4 PCK'
 file_base = struct.unpack_from('<Q', packed, 24)[0]
 for resource in ('data/naval/western_eurasia_1444.json',
                  'data/naval/marmara_source_1444.json',
                  'data/scenarios/1444.json',
-                 'data/scenarios/marmara_1444.json'):
+                 'data/scenarios/1444_cities.json',
+                 'data/scenarios/marmara_1444.json',
+                 'data/scenarios/marmara_1444_cities.json',
+                 'data/maps/atlas_1444.json',
+                 'data/maps/atlas_marmara_1444.json'):
     name = resource.encode('utf-8')
     name += b'\0' * (-len(name) % 4)  # Godot pads pack-index paths to 4 bytes.
     entry = struct.pack('<I', len(name)) + name
@@ -46,8 +54,9 @@ for resource in ('data/naval/western_eurasia_1444.json',
     offset, length = struct.unpack_from('<QQ', packed, index + len(entry))
     start = file_base + offset
     assert 0 < length < 2_000_000 and start + length <= len(packed), resource
-    json.loads(packed[start:start + length])
-    print('Packed JSON:', resource)
+    archived = json.loads(packed[start:start + length])
+    assert archived == json.loads((root / resource).read_text()), f'Stale PCK resource: {resource}'
+    print('Packed JSON matches source:', resource)
 PY
 
 cp -- "$root/scripts/windows-bootstrap.ps1" "$stage/windows-bootstrap.ps1"
