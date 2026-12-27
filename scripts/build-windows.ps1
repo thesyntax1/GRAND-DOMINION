@@ -47,8 +47,8 @@ Expand-Archive -Path $editorZip -DestinationPath $editorDir -Force
 $godot = (Get-ChildItem -Path $editorDir -Recurse -File -Filter '*console.exe' | Select-Object -First 1).FullName
 if (-not $godot) { throw 'Official Godot editor ZIP does not contain the expected Windows console executable.' }
 
-# The official template archive contains all platforms. Only the two Windows x64
-# binaries needed by this preset are extracted; never unpack the full 1.35 GB archive.
+# The official template archive contains all platforms. Extract only the x64
+# binaries and optional DLLs for this preset; never unpack the full archive.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $templateDir = Join-Path $env:APPDATA 'Godot\export_templates\4.8.stable'
 New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
@@ -111,11 +111,12 @@ try {
 
 $licenseDir = Join-Path $packageDir 'Licenses'
 New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
-Copy-Item (Join-Path $root 'docs\WINDOWS.md') (Join-Path $packageDir 'READ-ME.md') -Force
+Copy-Item (Join-Path $root 'docs\WINDOWS-OFFLINE.txt') (Join-Path $packageDir 'READ-ME.txt') -Force
 Copy-Item (Join-Path $root 'assets\licenses\godot\LICENSE.txt') (Join-Path $licenseDir 'Godot-LICENSE.txt') -Force
 Copy-Item (Join-Path $root 'assets\licenses\godot\COPYRIGHT.txt') (Join-Path $licenseDir 'Godot-COPYRIGHT.txt') -Force
 Copy-Item (Join-Path $root 'assets\fonts\Cinzel-OFL.txt') (Join-Path $licenseDir 'Cinzel-OFL.txt') -Force
 Copy-Item (Join-Path $root 'assets\fonts\Manrope-OFL.txt') (Join-Path $licenseDir 'Manrope-OFL.txt') -Force
+Copy-Item (Join-Path $root 'tools\source\README.md') (Join-Path $licenseDir 'Map-sources.md') -Force
 
 $zip = Join-Path $distDir 'GRAND-DOMINION-windows-x64.zip'
 if (Test-Path $zip) { Remove-Item $zip -Force }

@@ -52,7 +52,7 @@ Zaman denetimi: duraklat, **1x / 2x / 3x / 5x**. Gün/hafta/ay iş yükü ayrıl
 
 Godot 4.x, GDScript, Compatibility renderer, 2D, veri odaklı harita. Gereksiz Node ve her eyalet için ayrı sahne yok; görünmeyen detay çizilmez; ağır yapay zekâ iş yükü zamana yayılır; gereksiz veri kopyaları ve büyük kayıtlar önlenir. Statik senaryolar/modlar JSON ile yüklenebilir olacak; içerik doğrulaması ve sürüm geçişleri gerekir.
 
-**Asgari test hedefi:** AMD A9-9420, Radeon R5, 4 GB RAM, Windows 10 64-bit. **Hedef:** 1280×720, 30 FPS, mümkünse 1 GB altında oyun RAM kullanımı ve makul CPU yükü. Taşınabilir Windows x64 ZIP'inin otomatik paketlenmesi ve başsız Windows testleri, donanım performans testiyle aynı şey değildir. Bu hedefler henüz gerçek hedef cihazda ölçülmüş sonuçlar değil; profil çıkarılmadan başarı sayılmaz.
+**Asgari test hedefi:** AMD A9-9420, Radeon R5, 4 GB RAM, Windows 10 64-bit. **Hedef:** 1280×720, 30 FPS, mümkünse 1 GB altında oyun RAM kullanımı ve makul CPU yükü. Taşınabilir Windows x64 ZIP paketleme akışı ile başsız Windows testleri başarıyla çalışsa bile, bu hedef donanımda grafik performans testiyle aynı şey değildir. Bu hedefler henüz gerçek hedef cihazda ölçülmüş sonuçlar değil; profil çıkarılmadan başarı sayılmaz.
 
 ## 8. Yol haritası ve çıkış kriterleri
 

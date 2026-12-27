@@ -1,0 +1,20 @@
+GRAND DOMINION - Windows 10/11 (64 bit) kurulum ve oynama
+
+1. Bu ZIP'in tumunu Belgeler gibi yazma iznin olan bir klasore cikar.
+2. KUR-VE-OYNA.cmd dosyasina cift tikla.
+   Ilk calistirmada resmi Godot 4.8 Windows 64-bit ZIP'i (~70 MB)
+   indirilir ve SHA-256 ozeti dogrulanir. Dogrulanmayan bir EXE acilmaz.
+3. Sonraki acilislarda OYNA.cmd dosyasina cift tikla. Internet gerekmez.
+   GRAND-DOMINION.exe ile GRAND-DOMINION.pck ayni klasorde kalmalidir.
+
+Indirme PowerShell'de basarisiz olursa resmi Windows ZIP'ini tarayicindan
+indirip ismini degistirmeden bu klasore koy ve KUR-VE-OYNA.cmd'yi tekrar ac:
+https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip
+Yerel dosya da ayni sabit SHA-256 denetiminden gecer.
+
+Yonetici hakki veya Godot kurulumu gerekmez. Kayitlar genellikle
+%APPDATA%\Godot\app_userdata\GRAND DOMINION\saves\campaign_1.json
+yolunda tutulur. Godot ve arayuz fontu lisanslari Licenses klasorundedir.
+
+Bu ilk 1444 prototipidir. Grafik FPS/RAM hedef cihazda olculmedi; baslangicta
+kullanilan resmi Godot editor EXE'si ozel export sablonundan daha buyuktur.

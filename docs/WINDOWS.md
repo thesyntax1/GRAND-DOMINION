@@ -1,27 +1,30 @@
-# GRAND DOMINION — Windows oynama paketi
+# GRAND DOMINION — Windows'ta kur ve oyna
 
-**1444 prototipi · Windows 10/11 64 bit · Godot 4.8 Compatibility (2D)**
+**1444 oynanabilir prototip · Windows 10/11 64 bit · Godot 4.8 Compatibility (2D)**
 
-## Hazır paketi aç ve oyna
+## En kolay yol: tek tıkla kurulum paketi
 
-1. Depodaki **Actions → Windows portable package** sayfasından başarılı son çalıştırmayı aç.
-2. **Artifacts → GRAND-DOMINION-windows-x64** dosyasını indir. GitHub, oturum açmanı isteyebilir; depo özeldir.
-3. İndirilen GitHub artifact arşivinden `GRAND-DOMINION-windows-x64.zip` ve `.zip.sha256` dosyasını çıkar. İstersen ZIP'in SHA-256 özetini dosyadakiyle karşılaştır.
-4. **Oyun ZIP'ini tümüyle** bir klasöre çıkar; `GRAND-DOMINION.exe` ve `GRAND-DOMINION.pck` aynı klasörde kalmalı.
-5. `GRAND-DOMINION.exe` dosyasını çift tıkla. Yönetici izni veya Godot editörü kurulumu gerekmez. Pencereyi 1280×720 veya daha yüksek çözünürlükte kullan.
+1. [GRAND-DOMINION-win64-launcher.zip](../downloads/GRAND-DOMINION-win64-launcher.zip) dosyasını indir. Dosyanın [SHA-256 özeti](../downloads/GRAND-DOMINION-win64-launcher.zip.sha256) yanında yer alır. Depo özelse GitHub oturumunla giriş yapman gerekebilir.
+2. ZIP dosyasını **tamamen** kendi yazma iznin olan bir klasöre çıkar (ör. Belgeler). ZIP'in içinden doğrudan çalıştırma.
+3. `KUR-VE-OYNA.cmd` dosyasına çift tıkla. **İlk çalıştırmada** betik resmî Godot 4.8 Windows 64-bit çalıştırıcısını (~70 MB) indirir, sabitlenmiş SHA-256 ile doğrular, oyun klasörüne `GRAND-DOMINION.exe` olarak çıkarır ve oyunu açar. Şüpheli/eksik indirmeyi çalıştırmaz. İnternet yalnız ilk kurulum için gerekir.
+4. Sonraki oynayışlarında `OYNA.cmd` dosyasına çift tıkla; internet veya yönetici yetkisi gerekmez. `GRAND-DOMINION.pck` ile EXE aynı klasörde kalmalıdır.
 
-`GRAND-DOMINION.console.exe`, açılış sorunlarını görmek için isteğe bağlı konsol sürümüdür; normal oyunu ana `.exe` ile aç. Paket şimdilik **imzasızdır**; çalıştırmadan önce yalnız kendi güvendiğin depodan indirdiğini ve sağlanan SHA-256 özetini doğrula. Güvenlik uyarılarını körlemesine geçme.
+Betik indirmesi ağında çalışmazsa [resmî Godot 4.8 Windows 64-bit ZIP dosyasını](https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip) tarayıcıdan indirip adını değiştirmeden `KUR-VE-OYNA.cmd` dosyasının yanına koy, betiği tekrar aç; yerel ZIP de aynı SHA-256 denetiminden geçer.
 
-Oyun içindeki **KAYDET** düğmesi çalışır. Windows'ta kayıtlar kullanıcının Godot veri klasöründeki `app_userdata/GRAND DOMINION/saves/campaign_1.json` dosyasına yazılır (genellikle `%APPDATA%\Godot\app_userdata\GRAND DOMINION\saves\`). ZIP'i farklı bir klasöre çıkarırsan kayıtlar yine aynı kullanıcı klasöründe kalır. `Licenses` klasörü Godot ve font lisanslarını içerir.
+Paket `.pck` oyun verisini, kurulum betiğini, paket içi `READ-ME.txt` kılavuzunu ve Godot/font lisanslarını içerir. Çalıştırıcıyı indiren betik [kaynakta](../scripts/windows-bootstrap.ps1) görülebilir. Godot editörünün resmî EXE'si oyun paketiyle açılır: tek tıklamalı çözüm, **özel export şablonundan üretilmiş hafif bir EXE değildir**. Tam Windows export'u ve gerçek cihazdaki grafik FPS/RAM ölçümü ayrıca doğrulanmalıdır. İndirilen çalıştırıcı imzasız olabilir; güvenlik uyarılarını körlemesine geçme, kaynağı ve SHA-256 özetini kontrol et.
 
-## Paketi kendin üretmek istersen
+Oyun içindeki **KAYDET** düğmesi çalışır. Kayıtlar genellikle `%APPDATA%\Godot\app_userdata\GRAND DOMINION\saves\campaign_1.json` konumundadır. Oyun klasörünü değiştirsen de kullanıcının kayıtları aynı yerde kalır.
 
-Kaynak depoyu bilgisayarına indir; PowerShell'de depo klasöründen şu komutu çalıştır:
+## Doğrudan Windows EXE + PCK (tam çevrimdışı paket)
+
+Depodaki **Actions → Windows portable package → başarılı çalışma → Artifacts → GRAND-DOMINION-windows-x64** yolunda bir artifact varsa indir. Artifact içindeki oyun ZIP'ini tamamen çıkar ve `GRAND-DOMINION.exe` dosyasını aç; ek indirme gerekmez. GitHub Actions çalıştırma hakkı veya faturalandırma sınırı yüzünden bu artifact oluşturulamıyorsa yukarıdaki tek tıklamalı paketi kullan.
+
+Alternatif olarak Windows bilgisayarında kaynak depodan şu komutu çalıştırarak yerel, çevrimdışı ZIP'i üretebilirsin:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
 ```
 
-Betik, resmî Godot 4.8 Windows editörünü ve export şablonlarını indirip sabitlenmiş SHA-256 özetleriyle doğrular; Windows üzerinde projeyi içe aktarır, simülasyon/askerî/savaş testlerini çalıştırır, oyunu dışa aktarır, dışa aktarılan oyunu başsız açar ve `dist/GRAND-DOMINION-windows-x64.zip` dosyasını oluşturur. İlk derlemede yaklaşık 1,35 GB export şablonu indirilir; sonraki derlemelerde doğrulanmış indirmeler yeniden kullanılır. Derleme için Godot veya başka bir bağımlılığı önceden kurman gerekmez; PowerShell ve internet yeterlidir.
+Betik resmî Godot Windows editörünü ve export şablonlarını sabitlenmiş SHA-256 özetleriyle doğrular; Windows üzerinde üç test paketini çalıştırır, oyunu dışa aktarır, başsız açılışını dener ve `dist/GRAND-DOMINION-windows-x64.zip` dosyasını oluşturur. İlk derlemede yaklaşık 1,35 GB şablon indirilir. ZIP dosyası ve özetleri Git'e eklenmez.
 
-Bu dağıtım *bölgesel prototiptir*: kuşatma, donanma ve tam diplomasi/AI henüz yok. CI'daki Windows açılış testi gerçek bir Windows işletim sisteminde başsız çalışır; düşük donanımlı bir Windows 10 bilgisayarındaki grafik FPS/RAM sonucunun yerini tutmaz.
+**Sınır:** Bu, kuşatma/donanma/tam diplomasi içermeyen bölgesel prototiptir. Windows CI başsız testi bile AMD A9-9420/Radeon R5/4 GB hedef cihazında grafik performans ölçümü yerine geçmez.

@@ -16,9 +16,11 @@ Godot 4.8 / GDScript ile geliştirilen, bağımsız ve veri odaklı 2D tarihsel 
 
 **Bu diplomasi/AI diliminin sınırı:** Barış teklifi 14 gün sonra otomatik kabul edilir; pazarlık, toprak iadesi, ittifaklar, ilişki puanları, kuşatma, birlik türleri ve donanma yoktur. AI yalnız oyuncuyla savaşta karşılık verir; bağımsız savaş ilanı, barış pazarlığı veya barış zamanında stratejik hareket yapmaz. Harita ve 72 kara bağlantısı şematiktir; yalnızca üç tanımlı boğaz geçidi vardır, açık denizden saldırı yapılamaz. **Henüz yapılmadı:** tam diplomasi ve AI, teknoloji, ticaret, isyanlar, tarihsel sınırlar ve tüm dünyayı kapsayan senaryo. Bu alanlar menüde çalışıyormuş gibi gösterilmez. Düşük donanım hedefi vardır ama gerçek Windows donanımında FPS/RAM ölçümü henüz yapılmamıştır.
 
-## Windows'ta hazır paketi aç ve oyna
+## Windows'ta kur ve oyna
 
-GitHub deposunda **Actions → Windows portable package → başarılı çalışma → Artifacts → GRAND-DOMINION-windows-x64** yoluyla Windows 64 bit oyun paketini indir. Artifact içindeki oyun ZIP'ini tamamen çıkar; `GRAND-DOMINION.exe` dosyasını aç. Godot kurmana veya yönetici olarak çalıştırmana gerek yok. İndirilen resmî Godot 4.8 editörü ve şablonları SHA-256 ile doğrulanır; üretilen oyun ZIP'inin özeti paketin yanında verilir. Adım adım açıklama ve yerel derleme seçeneği: [Windows kurulum rehberi](docs/WINDOWS.md). Bu otomatik doğrulama gerçek düşük donanımlı Windows 10 PC'de FPS/RAM ölçümü yerine geçmez.
+**[Tek tıkla Windows 64-bit kurulum paketi](downloads/GRAND-DOMINION-win64-launcher.zip):** ZIP'i tamamen bir klasöre çıkar, `KUR-VE-OYNA.cmd` dosyasına çift tıkla. İlk çalıştırmada resmî Godot 4.8 Windows çalıştırıcısı (~70 MB) **sabitlenmiş SHA-256 ile doğrulanarak** indirilir ve oyun açılır. Sonrasında `OYNA.cmd` internetsiz çalışır; yönetici yetkisi veya ayrıca Godot kurman gerekmez. [ZIP'in SHA-256 özeti](downloads/GRAND-DOMINION-win64-launcher.zip.sha256) ve [adım adım kılavuz](docs/WINDOWS.md) burada. Resmî editör EXE'sinin kullanıldığı bu yol, hafif export şablonuyla üretilmiş tamamen çevrimdışı sürümden farklıdır.
+
+**Tamamen çevrimdışı EXE + PCK** için `scripts/build-windows.ps1` ve GitHub Actions akışı hazır; Actions başarılı çalışırsa üretilen ZIP'i **Actions → Windows portable package → Artifacts** bölümünden indirebilirsin. GitHub Actions hesabının çalıştırma hakkı kısıtlıysa yukarıdaki kurulum paketi bağımsız çalışır. Buradaki başsız kontroller gerçek düşük donanımlı Windows 10 PC'de FPS/RAM ölçümü yerine geçmez.
 
 ## Geliştirme kurulumu (Linux x86_64)
 
@@ -62,7 +64,9 @@ assets/fonts/       OFL lisanslı arayüz fontları
 tools/              atlas oluşturucu ve Natural Earth kaynak verisi
 tests/              başsız entegrasyon testleri
 export_presets.cfg  Windows x64 dışa aktarma ayarları
-scripts/build-windows.ps1  Windows test ve taşınabilir ZIP üretimi
+scripts/build-windows.ps1  Windows test ve tamamen çevrimdışı ZIP üretimi
+scripts/make-windows-launcher.sh  doğrulanmış .pck + ilk açılış kurucusu
+downloads/          tek tıklamalı Windows kurulum paketi ve SHA-256
 docs/GDD.md         tasarım ve yol haritası
 docs/WINDOWS.md     Windows indirme, açma ve kayıt konumu
 ```

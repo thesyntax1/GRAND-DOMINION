@@ -1,0 +1,13 @@
+GRAND DOMINION - Windows 10/11 (64 bit) cevrimdisi paket
+
+1. Bu ZIP'in tumunu Belgeler gibi yazma iznin olan bir klasore cikar.
+2. GRAND-DOMINION.exe dosyasina cift tikla. Bu surum oyun icin
+   ozel Godot 4.8 Windows export sablonundan uretildi; kurulum/indirme gerekmez.
+3. GRAND-DOMINION.pck ve GRAND-DOMINION.console.exe dosyalarini silme.
+   Ikincisi hata ayiklamak icin konsol acilisidir; normalde ana EXE'yi kullan.
+
+Kayitlar genellikle
+%APPDATA%\Godot\app_userdata\GRAND DOMINION\saves\campaign_1.json
+yolundadir. Godot ve arayuz fontu lisanslari Licenses klasorundedir.
+
+Bu ilk 1444 prototipidir. Grafik FPS/RAM hedef cihazda olculmedi.
