@@ -248,6 +248,7 @@ func _apply_effects(world: WorldState, effects: Array) -> bool:
                 if (
                     provinces[province_id]["owner"] != effect["from"]
                     or world.army_at(province_id) != ""
+                    or world.sieges.sieges.has(province_id)
                     or world.diplomacy.is_at_war(effect["from"], effect["to"])
                 ):
                     return false

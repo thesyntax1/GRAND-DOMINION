@@ -73,10 +73,11 @@ func province_income_estimate(world: WorldState, province_id: String) -> Diction
 
 func _local_trade_base(world: WorldState, province_id: String) -> float:
     var province: Dictionary = world.provinces[province_id]
-    return (
+    var base: float = (
         float(province["production"]) * (0.065 + float(province["infrastructure"]) * 0.016)
         + world.cities.province_trade_base(province_id, province)
     )
+    return base * (1.0 - world.naval.blockade(world, province_id) * 0.65)
 
 
 func trade_income(world: WorldState, country_id: String) -> float:
@@ -162,7 +163,12 @@ func build_fort(world: WorldState, province_id: String) -> bool:
     var province: Dictionary = world.provinces[province_id]
     var cost: int = fort_cost(province)
     var country: Dictionary = world.player_country()
-    if str(province["owner"]) != world.player_country_id or cost < 0 or float(country["treasury"]) < cost:
+    if (
+        str(province["owner"]) != world.player_country_id
+        or cost < 0
+        or float(country["treasury"]) < cost
+        or world.sieges.sieges.has(province_id)
+    ):
         return false
     country["treasury"] = snappedf(float(country["treasury"]) - cost, 0.1)
     province["fort"] = int(province["fort"]) + 1
@@ -469,7 +475,12 @@ func _ai_investment(world: WorldState, country_id: String, fighting: bool) -> vo
                     threatened = true
                     break
             var fort_cost_value: int = fort_cost(province)
-            if not threatened or fort_cost_value < 0 or float(country["treasury"]) < fort_cost_value + 110:
+            if (
+                not threatened
+                or world.sieges.sieges.has(id)
+                or fort_cost_value < 0
+                or float(country["treasury"]) < fort_cost_value + 110
+            ):
                 continue
             var priority: float = float(province["population"]) / 1000.0
             if priority > best_value:

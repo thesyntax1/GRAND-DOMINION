@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "scenario_id": "western_eurasia_1444",
+  "scope_note": "Game-scale strategic sea lanes and selected port-capable provinces. This is NOT an audited 1444 coastline, historical port inventory or sea border.",
+  "zones": [
+    {
+      "id": "atlantic_west",
+      "name": "Batı Atlantik",
+      "anchor": [
+        125,
+        440
+      ]
+    },
+    {
+      "id": "north_sea",
+      "name": "Kuzey Denizi",
+      "anchor": [
+        400,
+        245
+      ]
+    },
+    {
+      "id": "english_channel",
+      "name": "Manş Denizi",
+      "anchor": [
+        345,
+        318
+      ]
+    },
+    {
+      "id": "western_med",
+      "name": "Batı Akdeniz",
+      "anchor": [
+        465,
+        535
+      ]
+    },
+    {
+      "id": "adriatic",
+      "name": "Adriyatik",
+      "anchor": [
+        672,
+        470
+      ]
+    },
+    {
+      "id": "ionian",
+      "name": "İyon Denizi",
+      "anchor": [
+        760,
+        585
+      ]
+    },
+    {
+      "id": "aegean",
+      "name": "Ege Denizi",
+      "anchor": [
+        850,
+        530
+      ]
+    },
+    {
+      "id": "sea_of_marmara",
+      "name": "Marmara Denizi",
+      "anchor": [
+        939,
+        505
+      ]
+    },
+    {
+      "id": "black_sea",
+      "name": "Karadeniz",
+      "anchor": [
+        990,
+        440
+      ]
+    },
+    {
+      "id": "eastern_med",
+      "name": "Doğu Akdeniz",
+      "anchor": [
+        900,
+        620
+      ]
+    }
+  ],
+  "links": [
+    [
+      "atlantic_west",
+      "north_sea"
+    ],
+    [
+      "atlantic_west",
+      "english_channel"
+    ],
+    [
+      "north_sea",
+      "english_channel"
+    ],
+    [
+      "atlantic_west",
+      "western_med"
+    ],
+    [
+      "western_med",
+      "ionian"
+    ],
+    [
+      "ionian",
+      "adriatic"
+    ],
+    [
+      "ionian",
+      "aegean"
+    ],
+    [
+      "ionian",
+      "eastern_med"
+    ],
+    [
+      "eastern_med",
+      "aegean"
+    ],
+    [
+      "aegean",
+      "sea_of_marmara"
+    ],
+    [
+      "sea_of_marmara",
+      "black_sea"
+    ]
+  ],
+  "ports": [
+    {
+      "province": "london",
+      "zones": [
+        "english_channel"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "wessex",
+      "zones": [
+        "english_channel"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "normandy",
+      "zones": [
+        "english_channel"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "flanders",
+      "zones": [
+        "english_channel"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "aquitaine",
+      "zones": [
+        "atlantic_west"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "lisbon",
+      "zones": [
+        "atlantic_west"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "porto",
+      "zones": [
+        "atlantic_west"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "andalusia",
+      "zones": [
+        "atlantic_west",
+        "western_med"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "barcelona",
+      "zones": [
+        "western_med"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "valencia",
+      "zones": [
+        "western_med"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "naples",
+      "zones": [
+        "ionian"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "sicily",
+      "zones": [
+        "ionian"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "venice",
+      "zones": [
+        "adriatic"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "dalmatia",
+      "zones": [
+        "adriatic"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "thessaloniki",
+      "zones": [
+        "aegean"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "constantinople",
+      "zones": [
+        "sea_of_marmara",
+        "black_sea"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "bursa",
+      "zones": [
+        "sea_of_marmara"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "alexandria",
+      "zones": [
+        "eastern_med"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "tunis",
+      "zones": [
+        "western_med"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "algiers",
+      "zones": [
+        "western_med"
+      ],
+      "initial_level": 1
+    }
+  ]
+}

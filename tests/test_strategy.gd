@@ -1,5 +1,5 @@
 extends SceneTree
-## Economy, cities, politics, diplomacy, technology, AI and version 5 saves.
+## Economy, cities, politics, diplomacy, technology, AI and version 6 saves.
 ## Run with: godot --headless --path . --script res://tests/test_strategy.gd
 
 const TEST_SAVE := "user://tests/grand_dominion_strategy.json"
@@ -137,7 +137,7 @@ func _test_cities_and_save_migration() -> void:
     _check(int(state.cities.cities[target]["population"]) < before_people, "recruitment reduces city population too")
     var baseline: Dictionary = state.to_save_data()
     var restored: WorldState = _new_world()
-    _check(restored.apply_save_data(baseline), "v5 save restores changed city population and market")
+    _check(restored.apply_save_data(baseline), "v6 save restores changed city population and market")
     _check(restored.to_save_data() == baseline, "city + economy checkpoint round-trips exactly")
     var invalid: Dictionary = baseline.duplicate(true)
     invalid["cities"][target]["market"] = 4
@@ -160,7 +160,7 @@ func _test_cities_and_save_migration() -> void:
     legacy.erase("cities")
     var migrated: WorldState = _new_world()
     _check(migrated.apply_save_data(legacy), "v4 save migrates with city seed based on saved population")
-    _check(migrated.to_save_data()["save_version"] == 5, "v4 city migration upgrades to v5")
+    _check(migrated.to_save_data()["save_version"] == 6, "v4 city migration upgrades to v6")
     _check(
         (
             int(migrated.cities.cities[target]["population"])
@@ -348,7 +348,7 @@ func _test_save_validation_and_migration() -> void:
     _check(state.diplomacy.declare_war(state, "mamluks"), "save: second neighbor war")
     _check(state.issue_order(state.army_at("edirne"), "bursa"), "save: army march")
     var baseline: Dictionary = state.to_save_data()
-    _check(baseline["save_version"] == 5, "schema version five")
+    _check(baseline["save_version"] == 6, "schema version six")
     _check(SaveManager.save_campaign(state, TEST_SAVE), "new complex campaign can be saved")
     var json: String = FileAccess.get_file_as_string(TEST_SAVE)
     _check(json.length() < 200000 and not json.contains('"parts"'), "save stays small and omits atlas geometry")
@@ -418,7 +418,7 @@ func _test_save_validation_and_migration() -> void:
             legacy["provinces"][id].erase(field)
     var migrated: WorldState = _new_world()
     _check(migrated.apply_save_data(legacy), "version 3 border-war save migrates")
-    _check(migrated.to_save_data()["save_version"] == 5, "version 3 save upgrades to version 5")
+    _check(migrated.to_save_data()["save_version"] == 6, "version 3 save upgrades to version 6")
     _check(migrated.diplomacy.is_at_war("ottomans", "mamluks"), "version 3 war survives migration")
     _check(migrated.armies[migrated.army_at("edirne")]["destination"] == "bursa", "version 3 march survives")
     _check(migrated.strategy.trade_pacts.is_empty(), "version 3 receives empty trade agreements")
@@ -428,7 +428,7 @@ func _test_save_validation_and_migration() -> void:
         not migrated.to_save_data().has("policy") and migrated.player_country()["policy"] == "balanced",
         "migration seeds balanced policy without adding bogus root fields"
     )
-    _check(migrated.apply_save_data(baseline), "saved version 5 can replace a migrated live campaign")
+    _check(migrated.apply_save_data(baseline), "saved version 6 can replace a migrated live campaign")
     _check(migrated.to_save_data() == baseline, "migration never leaves stale strategic fields")
 
     state.advance_days(5)
@@ -501,7 +501,7 @@ func _test_campaign_sweep() -> void:
             var snapshot: Dictionary = state.to_save_data()
             var resumed: WorldState = WorldState.new()
             var valid: bool = resumed.load_campaign() and resumed.apply_save_data(snapshot)
-            _check(valid, "%s: v5 state remains valid after year %d" % [country_id, year_index + 1])
+            _check(valid, "%s: v6 state remains valid after year %d" % [country_id, year_index + 1])
             if not valid:
                 break
             _check(resumed.to_save_data() == snapshot, country_id + ": yearly checkpoint round-trips")

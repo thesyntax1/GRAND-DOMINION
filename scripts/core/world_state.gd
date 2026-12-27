@@ -9,9 +9,11 @@ signal values_changed
 signal military_event(report: Dictionary)
 signal war_event(report: Dictionary)
 signal strategy_event(report: Dictionary)
+signal naval_event(report: Dictionary)
+signal siege_event(report: Dictionary)
 
 const SCENARIO_PATH := "res://data/scenarios/1444.json"
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const RECRUIT_SIZE := 1000
 const RECRUIT_COST := 20
 const ARMY_UPKEEP_PER_THOUSAND := 0.8
@@ -26,7 +28,9 @@ var atlas_by_id: Dictionary = {}  # precomputed static lookup; never written int
 var countries: Dictionary = {}
 var provinces: Dictionary = {}
 var routes: Dictionary = {}  # province_id -> {neighbor_id: "land" | "strait"}
-var armies: Dictionary = {}  # aN -> {owner, province, soldiers, destination, days_left}
+var armies: Dictionary = {}  # aN -> aggregate infantry/cavalry/artillery, morale, commander, orders
+var naval: NavalDirector = NavalDirector.new()  # independent sea graph and fleet state
+var sieges: SiegeDirector = SiegeDirector.new()
 var diplomacy: WarDirector = WarDirector.new()
 var strategy: StrategyDirector = StrategyDirector.new()
 var cities: CityDirector = CityDirector.new()
@@ -65,6 +69,9 @@ func load_campaign(scenario_path: String = SCENARIO_PATH) -> bool:
     atlas = map_source
     if not _load_entities(source) or not _load_geometry(source, schema):
         return false
+    if not naval.configure(self, _read_json(str(source.get("naval_map", "")))):
+        return false
+    sieges.sieges.clear()
 
     var start: Dictionary = source.get("start_date", {})
     year = int(start.get("year", 1444))
@@ -189,6 +196,7 @@ func _create_army(country_id: String, province_id: String, soldiers: int) -> Str
     var id: String = "a%d" % next_army_id
     next_army_id += 1
     armies[id] = {"owner": country_id, "province": province_id, "soldiers": soldiers, "destination": "", "days_left": 0}
+    MilitaryDirector.initial_formation(armies[id], soldiers)
     return id
 
 
@@ -247,7 +255,7 @@ func monthly_balance(country_id: String) -> Dictionary:
     var fort_upkeep: float = 0.0
     for province in owned:
         taxable_production += strategy.taxable_production(self, str(province["id"]))
-        fort_upkeep += float(province["fort"]) * 0.5
+        fort_upkeep += float(province["fort"]) * 0.5 + float(province["port"]) * 0.2
     var stability_factor: float = maxf(0.4, float(country["stability"]) / 100.0)
     var exhaustion_factor: float = 1.0 - float(country["exhaustion"]) * 0.003
     var taxes: float = snappedf(
@@ -255,7 +263,7 @@ func monthly_balance(country_id: String) -> Dictionary:
     )
     var trade: float = strategy.trade_income(self, country_id)
     var income: float = snappedf(taxes + trade, 0.1)
-    var expenses: float = 1.5 + owned.size() * 0.8 + fort_upkeep
+    var expenses: float = 1.5 + owned.size() * 0.8 + fort_upkeep + naval.monthly_upkeep(country_id)
     for army in armies.values():
         if str(army["owner"]) == country_id:
             expenses += float(army["soldiers"]) / 1000.0 * ARMY_UPKEEP_PER_THOUSAND
@@ -315,7 +323,7 @@ func neighbors_of(province_id: String) -> Array[String]:
 
 func army_at(province_id: String) -> String:
     for id in armies:
-        if str(armies[id]["province"]) == province_id:
+        if str(armies[id]["province"]) == province_id and str(armies[id]["embarked_on"]) == "":
             return str(id)
     return ""
 
@@ -324,43 +332,22 @@ func can_recruit_in_province(province_id: String) -> bool:
     return _can_recruit_for(player_country_id, province_id)
 
 
-func _can_recruit_for(country_id: String, province_id: String) -> bool:
-    if not countries.has(country_id) or not provinces.has(province_id):
-        return false
-    if str(provinces[province_id]["owner"]) != country_id:
-        return false
-    var province: Dictionary = provinces[province_id]
-    var stationed: String = army_at(province_id)
-    return (
-        int(province["population"]) >= RECRUIT_SIZE * 3
-        and float(countries[country_id]["treasury"]) >= RECRUIT_COST
-        and (
-            stationed == ""
-            or (int(armies[stationed]["days_left"]) == 0 and int(armies[stationed]["soldiers"]) <= 199000)
-        )
-    )
+func _can_recruit_for(country_id: String, province_id: String, kind: String = "infantry") -> bool:
+    return MilitaryDirector.can_recruit(self, country_id, province_id, kind)
 
 
 func recruit_in_province(province_id: String) -> bool:
     return _recruit_for_country(player_country_id, province_id)
 
 
-func _recruit_for_country(country_id: String, province_id: String, notify: bool = true) -> bool:
-    if not _can_recruit_for(country_id, province_id):
-        return false
-    var province: Dictionary = provinces[province_id]
-    var stationed: String = army_at(province_id)
-    countries[country_id]["treasury"] = snappedf(float(countries[country_id]["treasury"]) - RECRUIT_COST, 0.1)
-    var before: int = int(province["population"])
-    province["population"] = before - RECRUIT_SIZE
-    cities.rescale_population(province_id, before, int(province["population"]))
-    if stationed == "":
-        _create_army(country_id, province_id, RECRUIT_SIZE)
-    else:
-        armies[stationed]["soldiers"] = int(armies[stationed]["soldiers"]) + RECRUIT_SIZE
-    if notify:
-        values_changed.emit()
-    return true
+func recruit_type_in_province(province_id: String, kind: String) -> bool:
+    return _recruit_for_country(player_country_id, province_id, true, kind)
+
+
+func _recruit_for_country(
+    country_id: String, province_id: String, notify: bool = true, kind: String = "infantry"
+) -> bool:
+    return MilitaryDirector.recruit(self, country_id, province_id, notify, kind)
 
 
 func supply_capacity(province_id: String) -> int:
@@ -382,6 +369,15 @@ func army_supply(army_id: String) -> float:
     var army: Dictionary = armies[army_id]
     var location: String = str(army["province"])
     var country_id: String = str(army["owner"])
+    if str(army["embarked_on"]) != "":
+        var fleet_id: String = str(army["embarked_on"])
+        if not naval.fleets.has(fleet_id):
+            return 0.0
+        var fleet: Dictionary = naval.fleets[fleet_id]
+        var sea_supply: float = clampf(1.0 - float(fleet["sea_days"]) * 0.006, 0.3, 1.0)
+        if naval.hostile_fleet_in(self, str(fleet["zone"]), country_id) != "":
+            sea_supply *= 0.65
+        return sea_supply
     if not provinces.has(location) or str(provinces[location]["owner"]) != country_id:
         return 0.0
     var capacity_factor: float = clampf(float(supply_capacity(location)) / float(army["soldiers"]), 0.35, 1.0)
@@ -448,6 +444,12 @@ func _order_preview_for(army_id: String, target_id: String, country_id: String) 
     if not armies.has(army_id) or str(armies[army_id]["owner"]) != country_id:
         return preview
     var army: Dictionary = armies[army_id]
+    if str(army["embarked_on"]) != "":
+        preview["reason"] = "Ordu gemide; önce limanda karaya çıkar."
+        return preview
+    if sieges.target_of_army(army_id) != "":
+        preview["reason"] = "Ordu kuşatmada; önce kuşatmadan çekil."
+        return preview
     if int(army["days_left"]) > 0:
         preview["reason"] = "Bu ordu zaten yolda; varışını bekle."
         return preview
@@ -463,13 +465,27 @@ func _order_preview_for(army_id: String, target_id: String, country_id: String) 
         preview["reason"] = "Doğrudan kara yolu veya tanımlı boğaz geçidi yok."
         return preview
     var opponent: String = str(provinces[target_id]["owner"])
+    if opponent != country_id and sieges.sieges.has(target_id):
+        preview["reason"] = "Hedef zaten kuşatmada; sonuçlanmasını bekle."
+        return preview
     if opponent != country_id and not diplomacy.is_at_war(country_id, opponent):
         preview["reason"] = "Saldırmadan önce hedef devlete savaş ilan et."
+        return preview
+    if opponent != country_id and float(army["morale"]) < 25.0:
+        preview["reason"] = "Ordu morali saldırı için yetersiz; dinlen veya ikmal sağla."
         return preview
     preview["allowed"] = true
     preview["reason"] = ""
     preview["kind"] = "move" if opponent == country_id else "attack"
-    preview["days"] = 3 + int(TERRAIN_TRAVEL[provinces[target_id]["terrain"]]) + (2 if route == "strait" else 0)
+    preview["days"] = maxi(
+        2,
+        (
+            3
+            + int(TERRAIN_TRAVEL[provinces[target_id]["terrain"]])
+            + (2 if route == "strait" else 0)
+            - int(army["commander"]["maneuver"])
+        )
+    )
     preview["route"] = route
     return preview
 
@@ -500,9 +516,13 @@ func advance_day() -> void:
         _apply_monthly_change()
         month_advanced.emit()
     _advance_armies()
+    naval.advance_day(self)
+    sieges.advance_day(self)
     diplomacy.expire_truces(self)
     strategy.expire_pacts(self)
     diplomacy.run_weekly_ai(self)
+    NavalAIDirector.ai_weekly(self, naval)
+    sieges.ai_weekly(self)
     events.day_tick(self)
     day_advanced.emit()
 
@@ -549,7 +569,7 @@ func _resolve_arrival(army_id: String) -> void:
             }
         )
         return
-    if not diplomacy.is_at_war(owner, str(provinces[target]["owner"])):
+    if not diplomacy.is_at_war(owner, str(provinces[target]["owner"])) or sieges.sieges.has(target):
         _publish_military_report(
             {
                 "outcome": "halted",
@@ -557,114 +577,32 @@ func _resolve_arrival(army_id: String) -> void:
                 "result_army_id": army_id,
                 "target": target,
                 "attacker_losses": 0,
-                "defender_losses": 0
+                "defender_losses": 0,
+                "reason": "siege" if sieges.sieges.has(target) else "peace"
             }
         )
         return
     _resolve_battle(army_id, target)
 
 
-func battle_forecast(army_id: String, target: String) -> Dictionary:
-    if not armies.has(army_id) or not provinces.has(target):
-        return {"attack_power": 0.0, "defense_power": 0.0}
-    var army: Dictionary = armies[army_id]
-    var route: String = route_type(str(army["province"]), target)
-    if route == "":
-        return {"attack_power": 0.0, "defense_power": 0.0}
-    var defender_id: String = army_at(target)
-    var defender_troops: int = int(armies[defender_id]["soldiers"]) if defender_id != "" else 0
-    var militia: int = local_defense(target)
-    var attacker: Dictionary = countries[army["owner"]]
-    var training: float = 1.0 + float(strategy.tech(attacker, "military")) * 0.12
-    var morale: float = 1.0 - float(attacker["exhaustion"]) * 0.003
-    var attack_power: float = (
-        float(army["soldiers"]) * army_supply(army_id) * (0.76 if route == "strait" else 0.88) * training * morale
-    )
-    var defender_supply: float = army_supply(defender_id) if defender_id != "" else 1.0
-    return {
-        "attack_power": attack_power,
-        "defense_power": (float(defender_troops) * defender_supply + militia) * defense_multiplier(target),
-        "militia": militia,
-        "defender_troops": defender_troops
-    }
+func battle_forecast(army_id: String, target: String, sea_landing: bool = false) -> Dictionary:
+    return BattleDirector.forecast(self, army_id, target, sea_landing)
 
 
-func _resolve_battle(army_id: String, target: String) -> void:
-    var army: Dictionary = armies[army_id]
-    var owner: String = str(army["owner"])
-    var defender_owner: String = str(provinces[target]["owner"])
-    var defender_id: String = army_at(target)
-    var forecast: Dictionary = battle_forecast(army_id, target)
-    var defender_troops: int = int(forecast["defender_troops"])
-    var militia: int = int(forecast["militia"])
-    var attack_power: float = float(forecast["attack_power"])
-    var defense_power: float = float(forecast["defense_power"])
-    var captured: bool = attack_power > defense_power
-    var attackers: int = int(army["soldiers"])
-    var attacker_losses: int = mini(
-        attackers - (1 if captured else 0), roundi(defense_power * (0.28 if captured else 0.35))
-    )
-    var defender_losses: int = mini(defender_troops, roundi(attack_power * (0.72 if captured else 0.24)))
-    army["soldiers"] = attackers - attacker_losses
-    if defender_id != "":
-        armies[defender_id]["soldiers"] = defender_troops - defender_losses
-    var defender_retreat: String = ""
-    var result_id: String = army_id
-    if captured:
-        provinces[target]["owner"] = owner
-        if defender_id != "":
-            defender_retreat = _retreat_army(defender_id, target)
-        result_id = _relocate_army(army_id, target)
-    elif int(army["soldiers"]) == 0:
-        armies.erase(army_id)
-        result_id = ""
-    elif defender_id != "" and int(armies[defender_id]["soldiers"]) == 0:
-        armies.erase(defender_id)
-    var report: Dictionary = {
-        "outcome": "captured" if captured else "repelled",
-        "army_id": army_id,
-        "attacker_country": owner,
-        "result_army_id": result_id,
-        "target": target,
-        "former_owner": defender_owner,
-        "attacker_losses": attacker_losses,
-        "defender_losses": defender_losses,
-        "militia": militia,
-        "attack_power": attack_power,
-        "defense_power": defense_power,
-        "defender_retreat": defender_retreat
-    }
-    _publish_military_report(report)
-    strategy.battle_losses(self, report)
-    diplomacy.record_battle(self, report)
-    values_changed.emit()
+func _resolve_battle(army_id: String, target: String, sea_landing: bool = false) -> void:
+    BattleDirector.resolve(self, army_id, target, sea_landing)
+
+
+func _finish_siege(army_id: String, target: String) -> void:
+    BattleDirector.finish_siege(self, army_id, target)
 
 
 func _retreat_army(army_id: String, from_id: String) -> String:
-    if int(armies[army_id]["soldiers"]) <= 0:
-        armies.erase(army_id)
-        return ""
-    var owner: String = str(armies[army_id]["owner"])
-    for neighbor in neighbors_of(from_id):
-        if str(provinces[neighbor]["owner"]) == owner:
-            _relocate_army(army_id, neighbor)
-            return neighbor
-    armies.erase(army_id)
-    return ""
+    return BattleDirector.retreat(self, army_id, from_id)
 
 
 func _relocate_army(army_id: String, target: String) -> String:
-    var existing: String = army_at(target)
-    if existing != "" and existing != army_id:
-        armies[existing]["soldiers"] = int(armies[existing]["soldiers"]) + int(armies[army_id]["soldiers"])
-        armies[existing]["destination"] = ""
-        armies[existing]["days_left"] = 0
-        armies.erase(army_id)
-        return existing
-    armies[army_id]["province"] = target
-    armies[army_id]["destination"] = ""
-    armies[army_id]["days_left"] = 0
-    return army_id
+    return BattleDirector.relocate(self, army_id, target)
 
 
 func _publish_military_report(report: Dictionary) -> void:
@@ -708,7 +646,8 @@ func to_save_data() -> Dictionary:
             "infrastructure": int(province["infrastructure"]),
             "unrest": _save_decimal(float(province["unrest"])),
             "revolt_until": int(province["revolt_until"]),
-            "fort": int(province["fort"])
+            "fort": int(province["fort"]),
+            "port": int(province["port"])
         }
         if int(scenario.get("schema_version", 1)) == 2:
             province_changes[id]["production"] = int(province["production"])
@@ -719,7 +658,12 @@ func to_save_data() -> Dictionary:
             "province": str(army["province"]),
             "soldiers": int(army["soldiers"]),
             "destination": str(army["destination"]),
-            "days_left": int(army["days_left"])
+            "days_left": int(army["days_left"]),
+            "composition": MilitaryDirector.save_composition(army),
+            "morale": _save_decimal(float(army["morale"])),
+            "discipline": _save_decimal(float(army["discipline"])),
+            "commander": MilitaryDirector.save_commander(army),
+            "embarked_on": str(army["embarked_on"])
         }
     var data: Dictionary = {
         "save_version": SAVE_VERSION,
@@ -731,6 +675,9 @@ func to_save_data() -> Dictionary:
         "cities": cities.save_data(),
         "armies": army_changes,
         "next_army_id": next_army_id,
+        "fleets": naval.save_data(),
+        "next_fleet_id": naval.next_fleet_id,
+        "sieges": sieges.save_data(),
         "wars": diplomacy.save_wars(),
         "truces": diplomacy.save_truces(),
         "relations": strategy.relations.duplicate(true),
@@ -750,7 +697,7 @@ func apply_save_data(data: Dictionary) -> bool:
     var source_based: bool = int(scenario.get("schema_version", 1)) == 2
     if (
         str(data.get("scenario_id", "")) != str(scenario.get("id", ""))
-        or (source_based and (version != 5 or not events.validate_save(data.get("event_state", null))))
+        or (source_based and (version < 5 or not events.validate_save(data.get("event_state", null))))
     ):
         return false
     var saved_countries: Variant = data.get("countries", null)
@@ -792,6 +739,7 @@ func apply_save_data(data: Dictionary) -> bool:
             not countries.has(str(change.get("owner", "")))
             or not _valid_int(change.get("population", null), 0, 1000000000)
             or not _valid_int(change.get("infrastructure", null), 0, 5)
+            or (version >= 6 and not _valid_int(change.get("port", null), 0, NavalDirector.MAX_PORT))
             or (source_based and not _valid_int(change.get("production", null), 1, 100))
             or (version >= 4 and not strategy.validate_province(change, elapsed))
         ):
@@ -800,7 +748,10 @@ func apply_save_data(data: Dictionary) -> bool:
     var saved_wars: Variant = data.get("wars", null)
     var saved_truces: Variant = data.get("truces", null)
     if (
-        (version >= 2 and not _saved_armies_valid(saved_armies, saved_provinces, data.get("next_army_id", null)))
+        (
+            version >= 2
+            and not _saved_armies_valid(saved_armies, saved_provinces, data.get("next_army_id", null), version)
+        )
         or (
             version >= 3
             and not diplomacy.validate_save(self, saved_wars, saved_truces, saved_provinces, elapsed, saved_player)
@@ -817,6 +768,24 @@ func apply_save_data(data: Dictionary) -> bool:
             )
         )
         or (version >= 5 and not cities.validate_save(data.get("cities", null), saved_provinces))
+        or (
+            version >= 6
+            and not NavalSaveValidator.validate(
+                self,
+                naval,
+                data.get("fleets", null),
+                data.get("next_fleet_id", null),
+                saved_provinces,
+                saved_armies,
+                saved_wars
+            )
+        )
+        or (
+            version >= 6
+            and not sieges.validate_save(
+                self, data.get("sieges", null), saved_armies, saved_provinces, saved_wars, elapsed
+            )
+        )
     ):
         return false
     var new_next_id: int = int(data["next_army_id"]) if version >= 2 else 1
@@ -831,6 +800,11 @@ func apply_save_data(data: Dictionary) -> bool:
             provinces[id][field] = saved_provinces[id][field]
         if source_based:
             provinces[id]["production"] = saved_provinces[id]["production"]
+        provinces[id]["port"] = (
+            int(saved_provinces[id]["port"])
+            if version >= 6
+            else (int(naval.ports[id]["initial_level"]) if naval.ports.has(id) else 0)
+        )
     strategy.seed(self)
     if version >= 4:
         for id in country_order:
@@ -867,17 +841,27 @@ func apply_save_data(data: Dictionary) -> bool:
     else:
         armies = saved_armies.duplicate(true)
         next_army_id = new_next_id
+        if version < 6:
+            for army in armies.values():
+                MilitaryDirector.initial_formation(army, int(army["soldiers"]), true)
         if version == 2:
             diplomacy.migrate_legacy_orders(self)
         else:
             diplomacy.restore(saved_wars, saved_truces)
+    if version >= 6:
+        naval.restore(data["fleets"], int(data["next_fleet_id"]))
+        sieges.restore(data["sieges"])
+    else:
+        naval.fleets.clear()
+        naval.next_fleet_id = 1
+        sieges.sieges.clear()
     if source_based:
         events.restore(data["event_state"])
     values_changed.emit()
     return true
 
 
-func _saved_armies_valid(saved: Variant, saved_provinces: Dictionary, raw_next_id: Variant) -> bool:
+func _saved_armies_valid(saved: Variant, saved_provinces: Dictionary, raw_next_id: Variant, version: int) -> bool:
     if not (saved is Dictionary) or not _valid_int(raw_next_id, 1, 1000000000):
         return false
     var highest_id: int = 0
@@ -893,21 +877,27 @@ func _saved_armies_valid(saved: Variant, saved_provinces: Dictionary, raw_next_i
         var owner: String = str(army.get("owner", ""))
         var location: String = str(army.get("province", ""))
         var destination: Variant = army.get("destination", null)
+        var embarked: String = str(army.get("embarked_on", "")) if version >= 6 else ""
         if (
             not countries.has(owner)
             or not provinces.has(location)
-            or str(saved_provinces[location]["owner"]) != owner
-            or occupied.has(location)
+            or (str(saved_provinces[location]["owner"]) != owner and embarked == "")
+            or (occupied.has(location) and embarked == "")
             or not _valid_int(army.get("soldiers", null), 1, 10000000)
             or not (destination is String)
+            or (version >= 6 and not MilitaryDirector.valid_formation(army))
+            or (embarked != "" and not naval.ports.has(location))
         ):
             return false
-        occupied[location] = true
+        if embarked == "":
+            occupied[location] = true
         var days: Variant = army.get("days_left", null)
         if destination == "":
             if not _valid_int(days, 0, 0):
                 return false
         else:
+            if embarked != "" or not provinces.has(destination):
+                return false
             var route: String = route_type(location, destination)
             if route == "":
                 return false
@@ -946,17 +936,27 @@ func _apply_monthly_change() -> void:
         cities.rescale_population(province_id, before, int(province["population"]))
     for id in armies.keys():
         var army_id: String = str(id)
+        if not armies.has(army_id):
+            continue
         var factor: float = army_supply(army_id)
+        var army: Dictionary = armies[army_id]
+        MilitaryDirector.recover(army, factor)
         if factor >= 0.999:
             continue
-        var army: Dictionary = armies[army_id]
         var loss: int = mini(int(army["soldiers"]), ceili(float(army["soldiers"]) * (1.0 - factor) * 0.06))
-        army["soldiers"] = int(army["soldiers"]) - loss
+        MilitaryDirector.apply_losses(army, loss)
         if str(army["owner"]) == player_country_id:
             last_monthly_report["attrition"] = int(last_monthly_report["attrition"]) + loss
         if int(army["soldiers"]) == 0:
+            var siege_target: String = sieges.target_of_army(army_id)
+            if siege_target != "":
+                sieges.cancel(self, siege_target, "starved")
+            var carrier: String = str(army["embarked_on"])
+            if naval.fleets.has(carrier):
+                naval.fleets[carrier]["cargo"] = ""
             armies.erase(army_id)
     diplomacy.recruit_monthly(self)
+    NavalAIDirector.ai_monthly(self, naval)
     var revolts: Array[String] = strategy.monthly_tick(self)
     last_monthly_report["stability_delta"] = snappedf(float(player["stability"]) - previous_stability, 0.01)
     last_monthly_report["knowledge_delta"] = snappedf(float(player["knowledge"]) - previous_knowledge, 0.1)

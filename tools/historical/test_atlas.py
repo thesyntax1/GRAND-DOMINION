@@ -11,12 +11,71 @@ from pathlib import Path
 
 from shapely import coverage_is_valid
 from shapely.geometry import Point, Polygon
+from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def load(name):
     return json.loads((ROOT / name).read_text(encoding="utf-8"))
+
+
+def check_naval_graph(scenario, atlas, filename):
+    """Audit the extra SEA graph, never turn old sea_links into land routes."""
+    naval = load(filename)
+    assert naval["schema_version"] == 1 and naval["scenario_id"] == scenario["id"]
+    assert scenario["naval_map"] == "res://" + filename
+    assert "NOT" in naval["scope_note"].upper()
+    zones = {zone["id"]: zone for zone in naval["zones"]}
+    assert len(zones) == len(naval["zones"]) and len(zones) >= 5
+    links = set()
+    neighbors = {zone_id: set() for zone_id in zones}
+    for a, b in naval["links"]:
+        key = frozenset((a, b))
+        assert a != b and a in zones and b in zones and key not in links
+        links.add(key)
+        neighbors[a].add(b)
+        neighbors[b].add(a)
+    seen, pending = set(), [next(iter(zones))]
+    while pending:
+        current = pending.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        pending.extend(neighbors[current] - seen)
+    assert seen == set(zones), "No unreachable sea zones"
+    ports = {entry["province"]: entry for entry in naval["ports"]}
+    assert len(ports) == len(naval["ports"])
+    cells = {cell["id"]: cell for cell in atlas["provinces"]}
+    for entry in ports.values():
+        assert entry["province"] in cells and 1 <= entry["initial_level"] <= 3
+        assert entry["zones"] and len(entry["zones"]) == len(set(entry["zones"]))
+        assert all(zone_id in zones for zone_id in entry["zones"])
+    bounds = atlas["bounds"]
+    for entry in zones.values():
+        x, y = entry["anchor"]
+        assert 0 <= x <= bounds[0] and 0 <= y <= bounds[1]
+    # On the small source atlas, independently check physical adjacency and
+    # shore access. The *schematic* Western Eurasia graph has no such proof.
+    if atlas.get("sea_zones", []):
+        physical = {
+            z["id"]: unary_union([Polygon(part) for part in z["parts"]])
+            for z in atlas["sea_zones"]
+        }
+        assert set(zones) == set(physical)
+        for zone_id, entry in zones.items():
+            assert physical[zone_id].covers(Point(entry["anchor"]))
+        for a, b in naval["links"]:
+            assert physical[a].distance(physical[b]) < 0.2, (a, b)
+        for entry in ports.values():
+            cell = unary_union([Polygon(part) for part in cells[entry["province"]]["parts"]])
+            for zone_id in entry["zones"]:
+                assert cell.distance(physical[zone_id]) < 0.2, (entry["province"], zone_id)
+        land = {frozenset(edge) for edge in scenario["land_routes"]}
+        for link in atlas["sea_links"]:
+            assert not link["navigable"] and frozenset((link["a"], link["b"])) not in land
+    print(f"NAVAL GRAPH: PASS ({len(zones)} strategic zones, {len(links)} links, {len(ports)} authored ports; "
+          f"physical shore audit: {'yes' if atlas.get('sea_zones') else 'schematic / NOT VERIFIED'})")
 
 
 def main():
@@ -86,6 +145,11 @@ def main():
     # coverage; the hole is not painted with invented political ownership.
     missing_city = Point((28.9784 - 25) * 200, (42.5 - 41.0082) * 200)
     assert all(not geometry.covers(missing_city) for geometry in shapes.values())
+    check_naval_graph(scenario, atlas, "data/naval/marmara_source_1444.json")
+    check_naval_graph(
+        load("data/scenarios/1444.json"), load("data/maps/atlas_1444.json"),
+        "data/naval/western_eurasia_1444.json"
+    )
     print("HISTORICAL ATLAS TOPOLOGY: PASS (11 cells, 10 geometric land edges, 3 distinct sea links)")
 
 

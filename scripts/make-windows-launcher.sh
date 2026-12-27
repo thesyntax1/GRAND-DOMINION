@@ -23,6 +23,32 @@ if ! grep -q 'res://scripts/ui/main.gdc' "$stage/pack-smoke.log"; then
   echo 'Dışa aktarılan paket ana sahneyi yüklemedi.' >&2
   exit 1
 fi
+# The menu smoke opens only the default scenario. Verify that the *pack index*
+# also contains both naval JSON resources, not just their paths in a scenario.
+python3 - "$stage/GRAND-DOMINION.pck" <<'PY'
+import json
+from pathlib import Path
+import struct
+import sys
+
+packed = Path(sys.argv[1]).read_bytes()
+assert packed[:4] == b'GDPC', 'Expected Godot 4 PCK'
+file_base = struct.unpack_from('<Q', packed, 24)[0]
+for resource in ('data/naval/western_eurasia_1444.json',
+                 'data/naval/marmara_source_1444.json',
+                 'data/scenarios/1444.json',
+                 'data/scenarios/marmara_1444.json'):
+    name = resource.encode('utf-8')
+    name += b'\0' * (-len(name) % 4)  # Godot pads pack-index paths to 4 bytes.
+    entry = struct.pack('<I', len(name)) + name
+    index = packed.rfind(entry)
+    assert index >= 0, f'PCK index is missing {resource}'
+    offset, length = struct.unpack_from('<QQ', packed, index + len(entry))
+    start = file_base + offset
+    assert 0 < length < 2_000_000 and start + length <= len(packed), resource
+    json.loads(packed[start:start + length])
+    print('Packed JSON:', resource)
+PY
 
 cp -- "$root/scripts/windows-bootstrap.ps1" "$stage/windows-bootstrap.ps1"
 cp -- "$root/docs/WINDOWS-LAUNCHER.txt" "$stage/READ-ME.txt"

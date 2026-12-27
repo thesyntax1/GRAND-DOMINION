@@ -86,10 +86,10 @@ func _test_attack_and_save() -> void:
     _check(state.diplomacy.declare_war(state, "byzantium"), "war declaration precedes a battle")
     var travel: int = int(state.order_preview(id, "constantinople")["days"])
     _check(state.issue_order(id, "constantinople"), "player orders a neighboring attack")
-    _check(SaveManager.save_campaign(state, TEST_SAVE), "version 5 save during a march")
+    _check(SaveManager.save_campaign(state, TEST_SAVE), "version 6 save during a march")
     var saved: String = FileAccess.get_file_as_string(TEST_SAVE)
     _check(
-        saved.contains('"save_version": 5') and not saved.contains('"parts"') and not saved.contains('"land_routes"'),
+        saved.contains('"save_version": 6') and not saved.contains('"parts"') and not saved.contains('"land_routes"'),
         "save includes armies but not static geometry or route graph"
     )
     var resumed: WorldState = SaveManager.load_campaign(TEST_SAVE)
@@ -157,7 +157,7 @@ func _test_attack_and_save() -> void:
     legacy.erase("next_army_id")
     _check(restored.apply_save_data(legacy), "version 1 campaign migrates instead of being discarded")
     _check(
-        restored.armies.size() == 23 and restored.to_save_data()["save_version"] == 5,
+        restored.armies.size() == 23 and restored.to_save_data()["save_version"] == 6,
         "legacy migration seeds troops and upgrades"
     )
 
@@ -209,7 +209,7 @@ func _test_defense_and_supply() -> void:
     _check(not isolated.can_recruit_in_province("flanders"), "cannot recruit with an empty treasury")
     var well_supplied: WorldState = _new_world()
     var home_id: String = well_supplied.army_at("edirne")
-    well_supplied.armies[home_id]["soldiers"] = well_supplied.supply_capacity("edirne") * 2
+    _set_troops(well_supplied.armies[home_id], well_supplied.supply_capacity("edirne") * 2)
     _check(well_supplied.army_supply(home_id) < 0.6, "overstacking exceeds local supply capacity")
 
 
@@ -251,8 +251,8 @@ func _test_retreat_and_merge() -> void:
     var attacker: String = state.army_at("vienna")
     var defender: String = state.army_at("buda")
     state.provinces["vienna"]["infrastructure"] = 3
-    state.armies[attacker]["soldiers"] = 11000
-    state.armies[defender]["soldiers"] = 8000
+    _set_troops(state.armies[attacker], 11000)
+    _set_troops(state.armies[defender], 8000)
     var travel: int = int(state.order_preview(attacker, "buda")["days"])
     _check(state.issue_order(attacker, "buda"), "attack on a defended neighbor")
     state.advance_days(travel)
@@ -284,6 +284,11 @@ func _test_retreat_and_merge() -> void:
     )
     _check(int(merge.armies[destination_id]["soldiers"]) == start_count, "merge preserves troop totals")
     _check(merge.last_military_report["result_army_id"] == destination_id, "selection can follow merged army")
+
+
+func _set_troops(army: Dictionary, count: int) -> void:
+    army["soldiers"] = count
+    MilitaryDirector.initial_formation(army, count, true)
 
 
 func _test_screen() -> void:

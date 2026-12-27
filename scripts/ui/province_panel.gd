@@ -16,6 +16,8 @@ var defense: Label
 var unrest: Label
 var unrest_bar: ProgressBar
 var fort: Label
+var port: Label
+var siege: Label
 var cities: Label
 var neighbors: Label
 var invest_button: Button
@@ -79,6 +81,8 @@ func _ready() -> void:
     details.add_child(UIStyle.section("SAVUNMA VE YOLLAR"))
     defense = _row(details, "Yerel savunma")
     fort = _row(details, "Kale")
+    port = _row(details, "Liman / abluka")
+    siege = _row(details, "Kuşatma")
     cities = _row(details, "Yerleşim")
     neighbors = _row(details, "Komşu eyalet")
 
@@ -138,3 +142,114 @@ func _row(parent: VBoxContainer, caption: String) -> Label:
     value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
     row.add_child(value)
     return value
+
+
+func refresh(world: WorldState, province_id: String) -> void:
+    if province_id == "" or not world.provinces.has(province_id):
+        return
+    var province_data: Dictionary = world.provinces[province_id]
+    var country_data: Dictionary = world.countries[province_data["owner"]]
+    var capital: String = world.active_capital(str(province_data["owner"]))
+    owner_mark.color = Color(str(country_data["color"]))
+    title.text = str(province_data["name"])
+    owner_label.text = (
+        str(country_data["name"])
+        + (
+            ("  •  BAŞKENT" if str(country_data["capital"]) == capital else "  •  MERKEZ")
+            if capital == province_id
+            else ""
+        )
+    )
+    show_source_metadata(world, province_id)
+    var income_data: Dictionary = world.strategy.province_income_estimate(world, province_id)
+    income.text = "+%.1f vergi  ·  +%.1f ticaret / ay" % [income_data["tax"], income_data["trade"]]
+    population.text = UIStyle.format_number(int(province_data["population"]))
+    production.text = (
+        "%.1f" % (float(province_data["production"]) * (1.0 + float(province_data["infrastructure"]) * 0.18))
+    )
+    infrastructure.text = "%d / 5" % int(province_data["infrastructure"])
+    fort.text = "%d / %d" % [int(province_data["fort"]), StrategyDirector.MAX_FORT]
+    var port_level: int = int(province_data["port"])
+    var blockade: float = world.naval.blockade(world, province_id)
+    port.text = (
+        ("%d / %d  ·  %%%d abluka" % [port_level, NavalDirector.MAX_PORT, roundi(blockade * 100.0)])
+        if port_level > 0
+        else "Yok"
+    )
+    port.tooltip_text = (
+        "Yalnızca senaryoda tanımlanan limanlar gemi kurabilir. Denizdeki düşman kadırgaları "
+        + "yerel ticareti ve kuşatma hızını etkiler; bu kara geçidi değildir."
+    )
+    if world.sieges.sieges.has(province_id):
+        var siege_state: Dictionary = world.sieges.sieges[province_id]
+        siege.text = "%%%d  ·  savunma morali %d" % [siege_state["progress"], siege_state["morale"]]
+        siege.tooltip_text = (
+            "Kuşatan: %s · kuşatıcı erzağı: %d/100 · ekipman: %d/%d"
+            % [
+                world.countries[siege_state["attacker"]]["name"],
+                siege_state["supplies"],
+                siege_state["equipment"],
+                SiegeDirector.MAX_EQUIPMENT
+            ]
+        )
+    else:
+        siege.text = "Yok"
+        siege.tooltip_text = "Kale ele geçirildiğinde değil, teslim olduğunda eyalet el değiştirir."
+    cities.text = str(world.cities.by_province[province_id].size())
+    var neighbors_list: Array[String] = world.neighbors_of(province_id)
+    neighbors.text = str(neighbors_list.size())
+    var names := PackedStringArray()
+    for id in neighbors_list:
+        names.append(str(world.provinces[id]["name"]))
+    neighbors.tooltip_text = "Bağlantılar: " + ", ".join(names)
+    var unrest_value: float = float(province_data["unrest"])
+    unrest.text = "%d / 100" % roundi(unrest_value)
+    unrest_bar.value = unrest_value
+    unrest.tooltip_text = (
+        "75 puanda yerel ayaklanma: nüfus, altyapı ve istikrar kaybı. "
+        + "Huzursuzluk vergiyi ve nüfus artışını da azaltır."
+    )
+    var terrain_names: Dictionary = {
+        "urban": "Kent",
+        "plains": "Ova",
+        "hills": "Tepe",
+        "mountains": "Dağ",
+        "coast": "Kıyı",
+        "forest": "Orman",
+        "desert": "Çöl"
+    }
+    terrain.text = str(terrain_names.get(str(province_data["terrain"]), province_data["terrain"]))
+    defense.text = (
+        "%s  ·  x%.2f"
+        % [UIStyle.format_number(world.local_defense(province_id)), world.defense_multiplier(province_id)]
+    )
+    var cost: int = world.investment_cost(province_id)
+    var owned: bool = str(province_data["owner"]) == world.player_country_id
+    invest_button.disabled = not owned or cost < 0 or float(world.player_country()["treasury"]) < float(cost)
+    invest_button.text = (
+        "ALTYAPI AZAMİ"
+        if cost < 0
+        else "ALTYAPI +%.1f ÜRETİM  ·  %d D" % [float(province_data["production"]) * 0.18, cost]
+    )
+    if not owned:
+        invest_button.tooltip_text = "Yalnızca kendi eyaletlerinize yatırım yapabilirsiniz."
+    elif invest_button.disabled and cost >= 0:
+        invest_button.tooltip_text = "Bu yatırım için hazineniz yetersiz."
+    else:
+        invest_button.tooltip_text = "Altyapı, aylık üretimi artırır."
+    var fort_cost: int = world.strategy.fort_cost(province_data)
+    fort_button.disabled = (
+        not owned
+        or fort_cost < 0
+        or float(world.player_country()["treasury"]) < fort_cost
+        or world.sieges.sieges.has(province_id)
+    )
+    fort_button.text = "KALE AZAMİ" if fort_cost < 0 else "KALE KUR  ·  %d D" % fort_cost
+    fort_button.tooltip_text = (
+        "Kuşatma sırasında kale yükseltilemez."
+        if world.sieges.sieges.has(province_id)
+        else "Her seviye +300 yerel savunma, +%22 savunma; aylık 0,5 duka bakım. Yalnız kendi eyaletinde."
+    )
+    relief_button.disabled = not world.strategy.can_relieve(world, province_id)
+    relief_button.text = "YARDIM  ·  %d D" % int(StrategyDirector.RELIEF_COST)
+    relief_button.tooltip_text = "15+ huzursuzlukta −32 puan; ayaklanma sonrası beklemeyi bitirir."

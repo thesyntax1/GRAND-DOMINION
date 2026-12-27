@@ -69,6 +69,8 @@ var _country_toggle: Button
 var _country_card: CountryLedger
 var _province_card: ProvincePanel
 var _military_card: PanelContainer
+var _army_expansion: ArmyExpansionPanel
+var _naval_panel: NavalPanel
 var _diplomacy_card: DiplomacyPanel
 var _economy_panel: EconomyPanel
 var _city_panel: CityPanel
@@ -94,6 +96,7 @@ func _ready() -> void:
     _build_province_panel()
     _build_city_panel()
     _build_military_panel()
+    _build_naval_panel()
     _build_diplomacy_panel()
     _build_economy_panel()
     _build_strategy_panel()
@@ -110,6 +113,8 @@ func _ready() -> void:
     world.month_advanced.connect(_on_month_advanced)
     world.values_changed.connect(_refresh_values)
     world.military_event.connect(_on_military_event)
+    world.naval_event.connect(_on_naval_event)
+    world.siege_event.connect(_on_siege_event)
     world.war_event.connect(_on_war_event)
     world.strategy_event.connect(_on_strategy_event)
     world.events.offered.connect(_on_event_offered)
@@ -448,11 +453,24 @@ func _build_military_panel() -> void:
     _order_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _order_button.pressed.connect(_order_selected)
     actions.add_child(_order_button)
+    _army_expansion = ArmyExpansionPanel.new()
+    _army_expansion.configure(world)
+    _army_expansion.feedback.connect(_show_status)
+    column.add_child(_army_expansion)
     column.add_child(UIStyle.divider())
     column.add_child(UIStyle.label("KOMŞU HEDEFLER  ·  TIKLAYIP EMİR VER", 11, UIStyle.GOLD))
     _route_list = VBoxContainer.new()
     _route_list.add_theme_constant_override("separation", 4)
     column.add_child(_route_list)
+
+
+func _build_naval_panel() -> void:
+    _naval_panel = NavalPanel.new()
+    _naval_panel.configure(world)
+    _naval_panel.feedback.connect(_show_status)
+    _naval_panel.port_chosen.connect(_select_naval_port)
+    _place_context_page(_naval_panel)
+    add_child(_naval_panel)
 
 
 func _build_diplomacy_panel() -> void:
@@ -502,6 +520,7 @@ func _build_context_dock() -> void:
             "province": _province_card,
             "cities": _city_panel,
             "army": _military_card,
+            "naval": _naval_panel,
             "diplomacy": _diplomacy_card,
             "economy": _economy_panel
         }
@@ -524,6 +543,8 @@ func _on_day_advanced() -> void:
     # A 14-day peace timer and truce countdown must stay usable even when no
     # army or economy value changes on that day.
     _refresh_diplomacy()
+    if _naval_panel.visible:
+        _naval_panel.refresh()  # Arrival countdown while the fleet drawer is open.
     if world.active_capital(world.player_country_id) == "":
         _set_speed(0)
         _show_status("Devletin topraksız kaldı. Ana menüden yeni sefer başlatabilirsin.")
@@ -551,7 +572,7 @@ func _refresh_values() -> void:
     _top_income.text = "+%.1f D" % float(balance["income"])
     _top_income.tooltip_text = "+%.1f vergi  +%.1f ticaret (aylık)" % [balance["tax"], balance["trade"]]
     _top_expenses.text = "−%.1f D" % float(balance["expenses"])
-    _top_expenses.tooltip_text = "Yönetim, ordu ve kale giderleri (aylık)."
+    _top_expenses.tooltip_text = "Yönetim, ordu, kale ve donanma bakımı (aylık)."
     _population_label.text = UIStyle.format_number(world.country_population(world.player_country_id))
     _knowledge_label.text = "%d / 100" % roundi(float(country["knowledge"]))
     _refresh_date()
@@ -579,82 +600,7 @@ func _refresh_values() -> void:
 
 
 func _refresh_province() -> void:
-    if selected_province_id == "" or not world.provinces.has(selected_province_id):
-        return
-    var province: Dictionary = world.provinces[selected_province_id]
-    var owner: Dictionary = world.countries[province["owner"]]
-    var capital: String = world.active_capital(str(province["owner"]))
-    _province_card.owner_mark.color = Color(str(owner["color"]))
-    _province_title.text = str(province["name"])
-    _province_owner.text = (
-        str(owner["name"])
-        + (
-            ("  •  BAŞKENT" if str(owner["capital"]) == capital else "  •  MERKEZ")
-            if capital == selected_province_id
-            else ""
-        )
-    )
-    _province_card.show_source_metadata(world, selected_province_id)
-    var local: Dictionary = world.strategy.province_income_estimate(world, selected_province_id)
-    _province_income.text = "+%.1f vergi  ·  +%.1f ticaret / ay" % [local["tax"], local["trade"]]
-    _province_population.text = UIStyle.format_number(int(province["population"]))
-    _province_production.text = (
-        "%.1f" % (float(province["production"]) * (1.0 + float(province["infrastructure"]) * 0.18))
-    )
-    _province_infrastructure.text = "%d / 5" % int(province["infrastructure"])
-    _province_fort.text = "%d / %d" % [int(province["fort"]), StrategyDirector.MAX_FORT]
-    _province_cities.text = str(world.cities.by_province[selected_province_id].size())
-    var neighbors: Array[String] = world.neighbors_of(selected_province_id)
-    _province_neighbors.text = str(neighbors.size())
-    var names := PackedStringArray()
-    for id in neighbors:
-        names.append(str(world.provinces[id]["name"]))
-    _province_neighbors.tooltip_text = "Bağlantılar: " + ", ".join(names)
-    var unrest: float = float(province["unrest"])
-    _province_unrest.text = "%d / 100" % roundi(unrest)
-    _province_card.unrest_bar.value = unrest
-    _province_unrest.tooltip_text = (
-        "75 puanda yerel ayaklanma: nüfus, altyapı ve istikrar kaybı. "
-        + "Huzursuzluk vergiyi ve nüfus artışını da azaltır."
-    )
-    var terrain: Dictionary = {
-        "urban": "Kent",
-        "plains": "Ova",
-        "hills": "Tepe",
-        "mountains": "Dağ",
-        "coast": "Kıyı",
-        "forest": "Orman",
-        "desert": "Çöl"
-    }
-    _province_terrain.text = str(terrain.get(str(province["terrain"]), province["terrain"]))
-    _province_defense.text = (
-        "%s  ·  x%.2f"
-        % [
-            UIStyle.format_number(world.local_defense(selected_province_id)),
-            world.defense_multiplier(selected_province_id)
-        ]
-    )
-    var cost: int = world.investment_cost(selected_province_id)
-    var owned: bool = str(province["owner"]) == world.player_country_id
-    _invest_button.disabled = not owned or cost < 0 or float(world.player_country()["treasury"]) < float(cost)
-    _invest_button.text = (
-        "ALTYAPI AZAMİ" if cost < 0 else "ALTYAPI +%.1f ÜRETİM  ·  %d D" % [float(province["production"]) * 0.18, cost]
-    )
-    if not owned:
-        _invest_button.tooltip_text = "Yalnızca kendi eyaletlerinize yatırım yapabilirsiniz."
-    elif _invest_button.disabled and cost >= 0:
-        _invest_button.tooltip_text = "Bu yatırım için hazineniz yetersiz."
-    else:
-        _invest_button.tooltip_text = "Altyapı, aylık üretimi artırır."
-    var fort_cost: int = world.strategy.fort_cost(province)
-    _fort_button.disabled = not owned or fort_cost < 0 or float(world.player_country()["treasury"]) < fort_cost
-    _fort_button.text = "KALE AZAMİ" if fort_cost < 0 else "KALE KUR  ·  %d D" % fort_cost
-    _fort_button.tooltip_text = (
-        "Her seviye +300 yerel savunma, +%22 savunma; aylık 0,5 duka bakım. " + "Yalnız kendi eyaletinde."
-    )
-    _relief_button.disabled = not world.strategy.can_relieve(world, selected_province_id)
-    _relief_button.text = "YARDIM  ·  %d D" % int(StrategyDirector.RELIEF_COST)
-    _relief_button.tooltip_text = "15+ huzursuzlukta −32 puan; ayaklanma sonrası beklemeyi bitirir."
+    _province_card.refresh(world, selected_province_id)
 
 
 func _refresh_military() -> void:
@@ -677,7 +623,13 @@ func _refresh_military() -> void:
             "%s  ·  %s asker  ·  İkmal %d%%"
             % [world.provinces[source]["name"], count, roundi(world.army_supply(selected_army_id) * 100.0)]
         )
-        if int(army["days_left"]) > 0:
+        if str(army["embarked_on"]) != "":
+            _army_summary.text = (
+                "%s asker · %s filosunda · deniz ikmali %d%%"
+                % [count, str(army["embarked_on"]).to_upper(), roundi(world.army_supply(selected_army_id) * 100.0)]
+            )
+            source = ""  # An embarked formation must not leave a ghost army marker on land.
+        elif int(army["days_left"]) > 0:
             _army_summary.text = (
                 "%s  →  %s  ·  %d gün"
                 % [world.provinces[source]["name"], world.provinces[army["destination"]]["name"], army["days_left"]]
@@ -740,6 +692,8 @@ func _refresh_military() -> void:
         _order_hint.text = str(preview["reason"])
         _order_button.tooltip_text = _order_hint.text
     _order_hint.tooltip_text = _order_button.tooltip_text
+    _army_expansion.refresh(selected_province_id, selected_army_id)
+    _naval_panel.select_army(selected_army_id)
 
 
 func _show_routes(source: String) -> void:
@@ -772,11 +726,17 @@ func _on_province_selected(id: String) -> void:
         diplomatic_country_id = str(world.provinces[id]["owner"])
     _city_panel.select_province(id)
     _economy_panel.select_province(id)
+    _naval_panel.select_province(id)
     _context_dock.select("province")
     _refresh_province()
     _refresh_military()
     _refresh_diplomacy()
     _show_status(str(world.provinces[id]["name"]) + " seçildi; ayrıntı ve şehirler sağda.")
+
+
+func _select_naval_port(id: String) -> void:
+    _map.select_province(id)
+    _context_dock.select("naval")
 
 
 func _on_city_selected(id: String) -> void:
@@ -805,6 +765,19 @@ func _on_military_event(report: Dictionary) -> void:
     if selected_army_id == str(report["army_id"]):
         selected_army_id = str(report["result_army_id"])
     var message: String = CampaignFeedback.military(world, report, selected_army_id)
+    if message != "":
+        _show_status(message)
+
+
+func _on_naval_event(report: Dictionary) -> void:
+    _map.queue_redraw()
+    var message: String = CampaignFeedback.naval(world, report)
+    if message != "":
+        _show_status(message)
+
+
+func _on_siege_event(report: Dictionary) -> void:
+    var message: String = CampaignFeedback.siege(world, report)
     if message != "":
         _show_status(message)
 

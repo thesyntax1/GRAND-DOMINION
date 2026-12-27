@@ -5,6 +5,7 @@
   "description": "50 eyaletlik şematik ilk sefer. Sınırlar ve sayısal değerler tarihsel iddia değil, oyun prototipidir.",
   "start_date": {"year": 1444, "month": 1, "day": 1},
   "map": "res://data/maps/atlas_1444.json",
+  "naval_map": "res://data/naval/western_eurasia_1444.json",
   "cities": "res://data/scenarios/1444_cities.json",
   "land_routes": [
     ["london", "wessex"], ["london", "york"], ["wessex", "york"],

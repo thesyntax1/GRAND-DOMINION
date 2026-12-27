@@ -4,7 +4,15 @@ extends PanelContainer
 ## permanent diplomacy and army command panels.
 
 const TABS := {
-    "province": "EYALETLER", "cities": "ŞEHİRLER", "army": "ORDU", "diplomacy": "DİPLOMASİ", "economy": "EKONOMİ"
+    "province": "EYALET", "cities": "ŞEHİR", "army": "ORDU", "naval": "FİLO", "diplomacy": "DİPLO", "economy": "BÜTÇE"
+}
+const DESCRIPTIONS := {
+    "province": "Eyalet, liman ve kuşatma ayrıntıları",
+    "cities": "Yerleşimler ve pazarlar",
+    "army": "Ordu, komutan ve kuşatma emirleri",
+    "naval": "Filo, deniz rotası ve taşıma emirleri",
+    "diplomacy": "Savaş ve ilişki kararları",
+    "economy": "Devlet ve eyalet bütçesi"
 }
 
 var pages: Dictionary = {}
@@ -24,7 +32,7 @@ func _ready() -> void:
     for id in TABS:
         var button := Button.new()
         button.text = TABS[id]
-        button.tooltip_text = str(TABS[id]).capitalize() + " ayrıntıları"
+        button.tooltip_text = str(DESCRIPTIONS[id])
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         button.pressed.connect(select.bind(id))
         row.add_child(button)

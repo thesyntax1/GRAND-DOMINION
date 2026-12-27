@@ -32,7 +32,7 @@ func _test_strategy_controls() -> void:
         "map-first HUD starts with no left overlay"
     )
     _check(screen._context_dock.active_tab == "province", "province details replace permanent center overlays")
-    _check(screen._context_dock._buttons.size() == 5, "five contextual tabs include real economy")
+    _check(screen._context_dock._buttons.size() == 6, "six contextual tabs include real economy and fleets")
     var opening_balance: Dictionary = state.monthly_balance("ottomans")
     _check(screen._top_income.text.contains("%.1f" % opening_balance["income"]), "top bar shows real monthly income")
     _check(screen._top_expenses.text.contains("%.1f" % opening_balance["expenses"]), "top bar shows real expenses")

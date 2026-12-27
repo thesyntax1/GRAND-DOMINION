@@ -65,8 +65,8 @@ func _ready() -> void:
     column.add_child(_trade_bar)
     _income = _row(column, "TOPLAM GELİR", UIStyle.GOLD)
     column.add_child(UIStyle.divider())
-    _expenses = _row(column, "Yönetim / ordu / kale", UIStyle.RED)
-    _expenses.tooltip_text = "Yönetim, orduların aylık bakımı ve kale bakımının toplamı."
+    _expenses = _row(column, "Yönetim / ordu / filo", UIStyle.RED)
+    _expenses.tooltip_text = "Yönetim, ordu, kale ve filoların aylık bakım giderlerinin toplamı."
     column.add_child(UIStyle.spacer(3))
     column.add_child(UIStyle.section("VERGİ KARARI"))
     _rate = UIStyle.label("", 14, UIStyle.TEXT)

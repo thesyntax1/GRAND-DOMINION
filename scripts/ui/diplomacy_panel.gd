@@ -74,7 +74,7 @@ func refresh(target: String) -> void:
         declare_button.disabled = true
         peace_button.disabled = true
         peace_button.text = "BARIŞ YAP"
-        declare_button.tooltip_text = "Savaş ilanı için sınır komşusu bir devlet seç."
+        declare_button.tooltip_text = "Savaş için kara sınırı ya da hazır taşıma filosunun erişebileceği liman gerekli."
         peace_button.tooltip_text = "Barış için savaşta olduğun bir devlet seç."
         peace_hint.text = "Savaş olmadan yabancı eyalete saldırı emri verilemez."
         peace_hint.tooltip_text = peace_hint.text
@@ -89,7 +89,15 @@ func refresh(target: String) -> void:
     var declaration: Dictionary = world.diplomacy.war_preview(world, target)
     var peace: Dictionary = world.diplomacy.peace_preview(world, target)
     declare_button.disabled = not declaration["allowed"]
-    declare_button.tooltip_text = str(declaration["reason"]) if declare_button.disabled else "Bu devletle savaşa gir."
+    declare_button.tooltip_text = (
+        str(declaration["reason"])
+        if declare_button.disabled
+        else (
+            "Hazır taşıma filosuyla denizden savaş başlat."
+            if declaration.get("route", "") == "sea"
+            else "Kara sınırında savaş başlat."
+        )
+    )
     peace_button.disabled = not peace["allowed"]
     peace_button.text = "BARIŞ YAP"
     peace_button.tooltip_text = str(peace["reason"])
@@ -119,7 +127,13 @@ func refresh(target: String) -> void:
         peace_hint.text = (
             "Ateşkes sürüyor; yeniden savaş ilanı için %d gün bekle." % truce_days
             if truce_days > 0
-            else ("Sınır komşusu: savaş ilan edebilirsin." if declaration["allowed"] else str(declaration["reason"]))
+            else (
+                "Denizden erişim: hazır taşıma filosuyla savaş ilan edebilirsin."
+                if declaration.get("route", "") == "sea"
+                else (
+                    "Sınır komşusu: savaş ilan edebilirsin." if declaration["allowed"] else str(declaration["reason"])
+                )
+            )
         )
     war_summary.tooltip_text = war_summary.text
     peace_hint.tooltip_text = peace_hint.text

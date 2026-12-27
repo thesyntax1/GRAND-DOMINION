@@ -23,10 +23,13 @@ func _capture() -> void:
             "city",
             "menu",
             "economy",
+            "naval",
             "historical-game",
             "historical-city",
             "historical-menu",
-            "historical-event"
+            "historical-event",
+            "historical-naval",
+            "historical-siege"
         ]
     ):
         push_error("Unknown visual snapshot: " + view)
@@ -52,12 +55,31 @@ func _capture() -> void:
     var source_based: bool = view.begins_with("historical-")
     var scenario_id: String = ScenarioCatalog.MARMARA_ID if source_based else ScenarioCatalog.DEFAULT_ID
     var state := WorldState.new()
-    if not state.load_campaign(ScenarioCatalog.path_for(scenario_id)) or not state.choose_country("ottomans"):
+    var country: String = "england" if view == "naval" else "ottomans"
+    if not state.load_campaign(ScenarioCatalog.path_for(scenario_id)) or not state.choose_country(country):
         push_error("The requested campaign could not be opened for the screenshot.")
         quit(1)
         return
     if view == "historical-event":
         state.advance_days(2)  # The explicitly fictional supply decision is pending.
+    elif view == "naval":
+        for i in range(3):
+            state.naval.build_ship(state, "england", "london", "transports")
+        state.naval.build_ship(state, "england", "london", "galleys")
+    elif view == "historical-naval":
+        state.naval.build_ship(state, "ottomans", "bursa_ot", "galleys")
+        state.naval.build_ship(state, "ottomans", "bursa_ot", "transports")
+    elif view == "historical-siege":
+        var army_id: String = state._create_army("ottomans", "istanbul_eu_ot", 4000)
+        state.diplomacy.declare_war(state, "byzantium")
+        state.issue_order(army_id, "istanbul_byz")
+        state.advance_days(int(state.armies[army_id]["days_left"]))
+        if state.events.pending_id != "":
+            state.events.choose(state, "decline")  # Explicitly dismiss the fictional supply option.
+        if not state.sieges.sieges.has("istanbul_byz"):
+            push_error("The historical siege screenshot did not start a real siege.")
+            quit(1)
+            return
 
     if view in ["menu", "historical-menu"]:
         var menu: MainMenu = MENU.instantiate() as MainMenu
@@ -76,6 +98,15 @@ func _capture() -> void:
             screen._context_dock.select("cities")
         elif view == "economy":
             screen._context_dock.select("economy")
+        elif view in ["naval", "historical-naval"]:
+            if view == "historical-naval":
+                screen._map.select_province("bursa_ot")
+            screen._context_dock.select("naval")
+        elif view == "historical-siege":
+            screen._map.select_province("istanbul_eu_ot")
+            screen._select_local_army()
+            screen._map.select_province("istanbul_byz")
+            screen._context_dock.select("army")
 
     # Deferred focus, font imports and the map draw must all complete first.
     for frame in range(4):

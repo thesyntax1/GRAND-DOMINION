@@ -1,6 +1,6 @@
 # GRAND DOMINION · 1444 görsel yenileme
 
-**Kapsam:** Oynanabilir 23 devlet / 50 eyalet / 100 yerleşim prototipinin 2D haritası ve bilgi mimarisi. Simülasyon, ekonomi, zaman ve v5 kayıt biçimi değiştirilmedi. Aşağıdaki PNG'ler bir tasarım maketi değil, GitHub Actions'ta Xvfb + Godot 4 Compatibility ile **gerçek çizilmiş karelerdir**.
+**İlk görsel yenilemenin kapsamı:** 23 devlet / 50 eyalet / 100 yerleşimli v5 prototipinin 2D haritası ve bilgi mimarisi; **o aşamada** simülasyon/kayıt değişmemişti. Ardından [Military & Naval Expansion v1](MILITARY-NAVAL-EXPANSION.md) mekanikleri v6'ya taşıdı ve aşağıdaki `after-*` PNG'ler tekrar alınabilir. PNG'ler maket değil, GitHub Actions'ta Xvfb + Godot 4 Compatibility ile **gerçek çizilmiş karelerdir**; yeni yakalamanın durumunu genişleme raporundan izle.
 
 ## Önce / sonra
 
@@ -15,7 +15,7 @@ Yeni [1366×768 ana oyun](screenshots/after-game-1366.png) ve [1366×768 ekonomi
 ### Ne değişti?
 
 - **Üst şerit:** Temsili (tarihsel bayrak olmayan) ülke nişanı, ülke, tarih, hazine, gerçek aylık gelir/gider, nüfus ve bilgi puanı bir arada. Kayıt, harita, Divan ve menü düğmeleri korunur.
-- **Sağ bilgi hiyerarşisi:** Eyalet, Şehirler, Ordu, Diplomasi ve yeni **Ekonomi** sekmesi; eyalette halk/üretim, yönetim ve savunma/yol grupları; kaydırılabilir veri ve her zaman erişilebilir yatırım/yardım altlığı. Ekonomi sekmesindeki vergi/ticaret/giderler doğrudan `WorldState.monthly_balance()` verisidir; sürgü aynı vergi kararını düzenler.
+- **Sağ bilgi hiyerarşisi:** İlk görsel yenilemenin Eyalet, Şehir, Ordu, Diplomasi, Bütçe beşlisine genişlemede **Filo** eklendi: güncel panel `EYALET / ŞEHİR / ORDU / FİLO / DİPLO / BÜTÇE`. Eyalette halk/üretim, yönetim, savunma/liman/kuşatma; ordu ve filo sekmesinde gerçek emirler vardır. Bütçe vergi/ticaret/ordu/filo giderlerini doğrudan `WorldState.monthly_balance()` üzerinden gösterir.
 - **Alt şerit:** Duraklatma, 1× / 2× / 3× / 5×, harita yakınlaştırma ve eylem sonucu veren sefer günlüğü bir arada. Menü/şehir/ordu/savaş/kayıt akışları gerçek düğmelere bağlı kalır.
 - **Kartografi:** Natural Earth 50m kıyı/göl poligonları üzerine hafif vektör sahanlığı ve senaryo arazisine göre seyrek işaretler. Eyalet dikişleri ince; ayrı ülke sınırları iki tonlu ve fetihte **canlı sahipliğe göre** güncellenir. Başkent elması, seçili eyalet vurgusu, yakınlaştırmaya göre ülke/eyalet/kent etiketleri ve sadeleştirilmiş asker sayıları eklenir. Tek CanvasItem çizimi; shader/blur/glow veya ilave harita düğümleri yoktur.
 - **Görsel dil:** Kömür-lacivert zemin, altın vurgu, açık metin, yerleşik Manrope/Cinzel fontları, eşit aralıklar ve tutarlı eylem hiyerarşisi.
@@ -32,6 +32,6 @@ Yeni [1366×768 ana oyun](screenshots/after-game-1366.png) ve [1366×768 ekonomi
 
 ### Doğrulama durumu
 
-**PASS (çalıştırıldı):** Godot 4.8 Compatibility proje içe aktarma ve başsız ana sahne açılışı; beş test paketiyle menü, 23 devlet/100 kent seçimi, eyalet eylemleri, zaman akışı, gerçek bütçe/vergi, ordu/diplomasi, v1–v5 kayıt/yükleme; 1280×720 ve 1366×768 HUD/sekme yerleşim ve yazı-sığma denetimleri; Godot grafik oturumunda PNG üretimi ve piksel boyutu kontrolü. Windows başsız export/CI veya launcher ZIP doğrulaması başarılıysa ayrıca rapor edilir; bunlar gerçek cihaz testinin yerine geçmez.
+**İlk görsel yenileme PASS (v5 dönemi):** Godot 4.8 Compatibility proje içe aktarma/başsız açılış; o tarihte beş regresyon paketiyle menü, 23 devlet/100 kent seçimi, gerçek bütçe/vergi, ordu/diplomasi ve eski kayıtlar; iki çözünürlükte panel/sığma kontrolü ve gerçek Godot PNG. **Güncel v6 genişleme** için ayrıca sekiz paket `./scripts/check-godot.sh` altında PASS; gerçek filo/kuşatma emri ve görsel karşılaştırma [genişleme raporundadır](MILITARY-NAVAL-EXPANSION.md). Windows başsız export/CI ve launcher ZIP doğrulaması ayrı kanıttır, hedef cihaz FPS/RAM testi değildir.
 
 **NOT VERIFIED:** AMD A9-9420 / Radeon R5 / 4 GB Windows hedef cihazında FPS, RAM ve uzun süreli grafik performansı; elle fare/klavye UX oturumu; tüm kontroller için erişilebilirlik/a11y denetimi; tarihsel 1444 iç sınırları ve nüfus doğruluğu. Bu maddeler PASS olarak sunulmamalıdır.

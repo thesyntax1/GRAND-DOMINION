@@ -212,7 +212,9 @@ func _test_multiwar_elimination() -> void:
     var state: WorldState = _new_world("papacy")
     _check(state.diplomacy.declare_war(state, "naples"), "Papal States can fight Naples")
     _check(state.diplomacy.declare_war(state, "venice"), "Papal States can fight Venice at the same time")
-    state.armies[state.army_at("rome")]["soldiers"] = 1
+    var papal_army: Dictionary = state.armies[state.army_at("rome")]
+    papal_army["soldiers"] = 1
+    MilitaryDirector.initial_formation(papal_army, 1, true)
     state.advance_days(7)
     var venetian: String = state.army_at("venice")
     _check(state.armies[venetian]["destination"] == "rome", "both enemies can march toward the last province")
@@ -291,7 +293,7 @@ func _test_save_validation_and_migration() -> void:
     legacy["armies"][army_id]["days_left"] = 5
     var migrated: WorldState = _new_world("ottomans")
     _check(migrated.apply_save_data(legacy), "version 2 military campaign migrates")
-    _check(migrated.to_save_data()["save_version"] == 5, "migrated save upgrades to version 5")
+    _check(migrated.to_save_data()["save_version"] == 6, "migrated save upgrades to version 5")
     _check(migrated.diplomacy.is_at_war("ottomans", "byzantium"), "v2 hostile march gains a war instead of being lost")
     migrated.advance_days(5)
     _check(migrated.provinces["constantinople"]["owner"] == "ottomans", "migrated attack still resolves")

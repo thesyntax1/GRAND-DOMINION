@@ -96,7 +96,7 @@ function Invoke-Godot([string[]]$arguments) {
 Write-Host 'Checking the game with the native Windows Godot 4.8 editor...'
 Invoke-Godot -arguments @('--headless', '--path', $root, '--import')
 Invoke-Godot -arguments @('--headless', '--path', $root, '--quit-after', '3')
-foreach ($test in @('test_campaign.gd', 'test_military.gd', 'test_war_ai.gd', 'test_strategy.gd', 'test_strategy_ui.gd', 'test_historical.gd')) {
+foreach ($test in @('test_campaign.gd', 'test_military.gd', 'test_war_ai.gd', 'test_strategy.gd', 'test_strategy_ui.gd', 'test_historical.gd', 'test_expansion.gd', 'test_expansion_ui.gd')) {
     Invoke-Godot -arguments @('--headless', '--path', $root, '--script', "res://tests/$test")
 }
 

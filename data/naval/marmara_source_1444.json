@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "scenario_id": "marmara_source_1444",
+  "scope_note": "Naval movement is an authored strategic graph over Natural Earth physical sea-zone references, NOT automatic travel along unverified 1444 land or sea_links.",
+  "zones": [
+    {
+      "id": "aegean_sea",
+      "name": "Ege Denizi",
+      "anchor": [
+        125.6,
+        455.0
+      ]
+    },
+    {
+      "id": "black_sea",
+      "name": "Karadeniz",
+      "anchor": [
+        851.9,
+        141.6
+      ]
+    },
+    {
+      "id": "bosporus",
+      "name": "Boğaziçi",
+      "anchor": [
+        809.8,
+        275.8
+      ]
+    },
+    {
+      "id": "dardanelles",
+      "name": "Çanakkale Boğazı",
+      "anchor": [
+        295.3,
+        454.1
+      ]
+    },
+    {
+      "id": "sea_of_marmara",
+      "name": "Marmara Denizi",
+      "anchor": [
+        669.6,
+        360.5
+      ]
+    }
+  ],
+  "links": [
+    [
+      "aegean_sea",
+      "dardanelles"
+    ],
+    [
+      "dardanelles",
+      "sea_of_marmara"
+    ],
+    [
+      "sea_of_marmara",
+      "bosporus"
+    ],
+    [
+      "bosporus",
+      "black_sea"
+    ]
+  ],
+  "ports": [
+    {
+      "province": "kirklareli_ot",
+      "zones": [
+        "black_sea"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "tekirdag_ot",
+      "zones": [
+        "sea_of_marmara"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "istanbul_byz",
+      "zones": [
+        "sea_of_marmara",
+        "bosporus"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "canakkale_eu_ot",
+      "zones": [
+        "dardanelles"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "canakkale_as_ot",
+      "zones": [
+        "dardanelles",
+        "sea_of_marmara"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "bursa_ot",
+      "zones": [
+        "sea_of_marmara"
+      ],
+      "initial_level": 1
+    },
+    {
+      "province": "kocaeli_ot",
+      "zones": [
+        "sea_of_marmara",
+        "black_sea"
+      ],
+      "initial_level": 1
+    }
+  ]
+}

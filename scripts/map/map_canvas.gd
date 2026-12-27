@@ -494,6 +494,8 @@ func _draw() -> void:
     if not preview_mode:
         _draw_cities()
         _draw_armies()
+        _draw_fleets()
+        _draw_sieges()
 
 
 func _draw_cities() -> void:
@@ -569,6 +571,8 @@ func _draw_armies() -> void:
 
     for id in state.armies:
         var army: Dictionary = state.armies[id]
+        if str(army["embarked_on"]) != "":
+            continue  # The embarked force is cargo, not a second land marker.
         var location: String = str(army["province"])
         if not _shapes_by_id.has(location):
             continue
@@ -588,6 +592,79 @@ func _draw_armies() -> void:
         var soldiers: int = int(army["soldiers"])
         var caption: String = "%.1fk" % (float(soldiers) / 1000.0) if soldiers >= 1000 else str(soldiers)
         draw_string(UI_FONT, point + Vector2(-18, 4), caption, HORIZONTAL_ALIGNMENT_CENTER, 39, 11, UIStyle.TEXT)
+
+
+func _draw_fleets() -> void:
+    if zoom < 0.65 or state.naval.fleets.is_empty():
+        return
+    # Aggregate labels by owner/location; a fleet contains many ships but adds
+    # no map Nodes. A berthed fleet is drawn at its port, not in open water.
+    var groups: Dictionary = {}
+    for fleet in state.naval.fleets.values():
+        var owner: String = str(fleet["owner"])
+        if (
+            zoom < 1.2
+            and owner != state.player_country_id
+            and not state.diplomacy.is_at_war(owner, state.player_country_id)
+        ):
+            continue
+        var berth: String = str(fleet["berth"])
+        var location: String = "p:" + berth if berth != "" else "z:" + str(fleet["zone"])
+        var key: String = location + ":" + owner
+        if not groups.has(key):
+            groups[key] = {"location": location, "owner": owner, "galleys": 0, "transports": 0}
+        groups[key]["galleys"] = int(groups[key]["galleys"]) + int(fleet["ships"]["galleys"])
+        groups[key]["transports"] = int(groups[key]["transports"]) + int(fleet["ships"]["transports"])
+    var offsets: Dictionary = {}
+    for group in groups.values():
+        var location: String = str(group["location"])
+        var point: Vector2
+        if location.begins_with("p:"):
+            var port_anchor: Array = state.atlas_by_id[location.substr(2)]["anchor"]
+            point = world_to_screen(Vector2(float(port_anchor[0]), float(port_anchor[1]))) + Vector2(0, 20)
+        else:
+            var sea_anchor: Array = state.naval.zones[location.substr(2)]["anchor"]
+            point = world_to_screen(Vector2(float(sea_anchor[0]), float(sea_anchor[1]))) + Vector2(0, 19)
+        var index: int = int(offsets.get(location, 0))
+        offsets[location] = index + 1
+        point.y += index * 20
+        if not _on_screen(point):
+            continue
+        var player: bool = group["owner"] == state.player_country_id
+        var hostile: bool = state.diplomacy.is_at_war(state.player_country_id, str(group["owner"]))
+        var tint: Color = UIStyle.MINT if player else (UIStyle.RED if hostile else UIStyle.GOLD_SOFT)
+        var badge := Rect2(point - Vector2(28, 9), Vector2(63, 18))
+        draw_rect(badge, INK)
+        draw_rect(Rect2(badge.position, Vector2(3, badge.size.y)), tint)
+        draw_rect(badge, tint.darkened(0.3), false, 1.0)
+        draw_string(
+            UI_FONT,
+            point + Vector2(-23, 4),
+            "%dK %dT" % [group["galleys"], group["transports"]],
+            HORIZONTAL_ALIGNMENT_LEFT,
+            57,
+            10,
+            UIStyle.TEXT
+        )
+
+
+func _draw_sieges() -> void:
+    if zoom < 0.65:
+        return
+    for target in state.sieges.sieges:
+        var siege: Dictionary = state.sieges.sieges[target]
+        if not _shapes_by_id.has(target):
+            continue
+        var point: Vector2 = world_to_screen(_shapes_by_id[target]["anchor"]) + Vector2(0, -45)
+        if not _on_screen(point):
+            continue
+        var tint: Color = UIStyle.RED if siege["defender"] == state.player_country_id else UIStyle.GOLD_SOFT
+        var badge := Rect2(point - Vector2(21, 8), Vector2(45, 17))
+        draw_rect(badge, INK)
+        draw_rect(badge, tint, false, 1.0)
+        draw_string(
+            UI_FONT, point + Vector2(-17, 4), "%d%%" % siege["progress"], HORIZONTAL_ALIGNMENT_CENTER, 38, 10, tint
+        )
 
 
 func _is_country_frontier(frontier: Dictionary) -> bool:

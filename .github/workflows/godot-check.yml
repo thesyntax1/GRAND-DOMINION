@@ -48,12 +48,14 @@ jobs:
           sudo apt-get install -y xvfb libgl1-mesa-dri libgl1
           ./scripts/install-godot.sh
           .local/bin/godot --headless --path . --import
-      - name: Capture existing and historical game, city, decision and menu in target layouts
+      - name: Capture campaign, navy and siege scenes in target layouts
         run: |
           set -euo pipefail
           for setting in '1280x720 game' '1366x768 game' '1366x768 city' '1366x768 economy' '1366x768 menu' \
+                         '1280x720 naval' '1366x768 naval' \
                          '1280x720 historical-game' '1366x768 historical-game' '1366x768 historical-city' \
-                         '1366x768 historical-event' '1366x768 historical-menu'; do
+                         '1366x768 historical-event' '1366x768 historical-menu' \
+                         '1280x720 historical-naval' '1366x768 historical-naval' '1366x768 historical-siege'; do
             read -r resolution view <<< "$setting"
             timeout 90s xvfb-run -a -s "-screen 0 1366x768x24" \
               .local/bin/godot --path . --rendering-driver opengl3 \
@@ -71,18 +73,23 @@ jobs:
           cp build/visual/city_1366x768.png docs/screenshots/after-city-1366.png
           cp build/visual/economy_1366x768.png docs/screenshots/after-economy-1366.png
           cp build/visual/menu_1366x768.png docs/screenshots/after-menu-1366.png
+          cp build/visual/naval_1280x720.png docs/screenshots/expansion-naval-1280.png
+          cp build/visual/naval_1366x768.png docs/screenshots/expansion-naval-1366.png
           cp build/visual/historical-game_1280x720.png docs/screenshots/historical-game-1280.png
           cp build/visual/historical-game_1366x768.png docs/screenshots/historical-game-1366.png
           cp build/visual/historical-city_1366x768.png docs/screenshots/historical-city-1366.png
           cp build/visual/historical-event_1366x768.png docs/screenshots/historical-event-1366.png
           cp build/visual/historical-menu_1366x768.png docs/screenshots/historical-menu-1366.png
+          cp build/visual/historical-naval_1280x720.png docs/screenshots/expansion-marmara-naval-1280.png
+          cp build/visual/historical-naval_1366x768.png docs/screenshots/expansion-marmara-naval-1366.png
+          cp build/visual/historical-siege_1366x768.png docs/screenshots/expansion-marmara-siege-1366.png
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add docs/screenshots
           if git diff --cached --quiet; then
             echo 'The rendered screenshots are unchanged.'
           else
-            git commit -m 'Capture rendered historical-source slice for visual review [skip ci]'
+            git commit -m 'Capture rendered naval and siege expansion for visual review [skip ci]'
             if ! git push origin "$GITHUB_REF_NAME" >build/visual/publish.log 2>&1; then
               echo "::error title=Screenshot publish failed::$(tail -n 3 build/visual/publish.log | tr '\n' ' ')"
               exit 1

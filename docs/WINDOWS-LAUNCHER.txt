@@ -21,13 +21,17 @@ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 Degisiklikler ve sinirlar: Licenses/Historical-map-sources.md.
 
 Varsayilan 1444 bolgesel seferi: 23 devlet, 50 sematik eyalet ve 100 adlandirilmis
-sehir noktasi. Sagda EYALETLER / SEHIRLER / ORDU / DIPLOMASI / EKONOMI
+sehir noktasi. Sagda EYALET / SEHIR / ORDU / FILO / DIPLO / BUTCE
 sekmeleri; ustte tarih, hazine, gelir, gider, nufus, bilgi, DEVLET butcesi
-ve DIVAN bulunur. Sehir pazarina yatirim gercek
-aylik ticaret gelirini artirir. Sehirler ayri fethedilebilir eyalet degildir.
+ve DIVAN bulunur. Sehir pazarina yatirim gercek aylik ticareti artirir;
+sehirler ayri fethedilebilir eyalet degildir. Limanda gemi yap, FILO ile
+ayri deniz grafina acil; tasima gemilerine ordu yukle, savastaki kalesiz
+limana cikar. ORDU ile piyade/suvari/topcu topla, komutan egit, kale
+kusatmasinda erzak ve ekipman yonet. Kayit v6, eski v1-v5'i acar.
 Senaryo secimindeki ek Bogazlar dilimi iki donemsel siyasi yayilim ile
 bugunku kiyinin kesisimidir: 1444 idari siniri ve nufus sayimi DEGILDIR.
-Deniz yollari kara ordusu hareketine acik degildir. Kurgusal olaylar
-gercek tarihsel olay gibi sunulmaz.
+Eski atlas deniz baglari kara ordusu hareketine acik degildir; FILO ayri
+rota kullanir. Limanlar tarihsel envanter iddiasi degildir. Kurgusal olaylar
+gercek tarihsel olay gibi sunulmaz. Ittifak/vasallik ve tum dunya yoktur.
 Grafik FPS/RAM hedef cihazda olculmedi; kullanilan resmi Godot editor EXE'si
 ozel export sablonundan daha buyuktur.
