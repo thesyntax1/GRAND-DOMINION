@@ -1,4 +1,4 @@
-name: Record simulation diagnostics (manual, immutable baseline)
+name: Archive controlled threshold experiment (one-time)
 
 on:
   # New workflows cannot be manually dispatched before they exist on the
@@ -15,7 +15,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/arena/00044dd6-grand-dominion' &&
       (github.event_name == 'workflow_dispatch' ||
-       startsWith(github.event.head_commit.message, 'Trigger one-time baseline diagnostic recording'))
+       startsWith(github.event.head_commit.message, 'Trigger one-time threshold experiment recording'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -27,13 +27,13 @@ jobs:
           python-version: '3.12'
       - name: Install pinned Godot 4.8
         run: ./scripts/install-godot.sh
-      - name: Measure all seven observer assignments at ten and fifty years
-        run: ./scripts/run-simulation-diagnostics.sh --record
+      - name: Paired 3.4 versus 1.5 audit and logged/unlogged control
+        run: ./scripts/run-diagnostic-experiment.sh --record
       - name: Publish only the validated new archive on this working branch
         run: |
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add docs/simulation-diagnostics/raw/*.json
-          git commit -m 'Archive reconciled simulation diagnostics baseline [skip ci]'
+          git add docs/simulation-diagnostics/raw/*-1p5-measured.json
+          git commit -m 'Archive controlled war-threshold experiment [skip ci]'
           git push origin "$GITHUB_REF_NAME"

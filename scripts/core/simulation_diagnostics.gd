@@ -64,8 +64,13 @@ func monthly_budget(world: WorldState, id: String, balance: Dictionary) -> void:
     _add(row, "income", "tax", float(balance["tax"]))
     _add(row, "income", "trade", float(balance["trade"]))
     _add(row, "income", "tribute_received", float(balance["tribute_received"]))
-    _add(row, "income", "income_rounding", income - float(balance["tax"]) - float(balance["trade"]) - float(balance["tribute_received"]))
+    var income_gap: float = income - float(balance["tax"]) - float(balance["trade"]) - float(balance["tribute_received"])
+    if absf(income_gap) > 0.00005:
+        errors.append("Unclassified budget INCOME for %s at %s: %s" % [id, _date(world), income_gap])
+    _add(row, "income", "income_rounding", income_gap)
     var details: Dictionary = balance.get("expenses_detail", {})
+    if absf(float(details.get("expense_rounding", 0.0))) > 0.0501:
+        errors.append("Budget expense gap exceeds one legitimate snap for %s at %s" % [id, _date(world)])
     var itemized: float = 0.0
     for category in details:
         _add(row, "outgo", str(category), float(details[category]))
@@ -73,7 +78,10 @@ func monthly_budget(world: WorldState, id: String, balance: Dictionary) -> void:
     if details.is_empty() and expenses != 0.0:
         errors.append("Nonzero budget without itemization: %s at %s" % [id, _date(world)])
     _add(row, "outgo", "unitemized_expense", expenses - itemized)
-    _add(row, "outgo", "net_rounding", income - expenses - float(balance["net"]))
+    var net_gap: float = income - expenses - float(balance["net"])
+    if absf(net_gap) > 0.0501:
+        errors.append("Budget net gap exceeds one legitimate snap for %s at %s" % [id, _date(world)])
+    _add(row, "outgo", "net_rounding", net_gap)
     row["budget_ticks"] = int(row["budget_ticks"]) + 1
     _pending_budget[id] = _units(float(balance["net"]))
 
