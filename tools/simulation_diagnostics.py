@@ -63,7 +63,9 @@ def validate(data: dict, source: str, scenario: str, observer: str, years: int,
     diagnostic = data["diagnostics"]
     assert not diagnostic["errors"], diagnostic["errors"][:5]
     months = diagnostic["months"]
-    assert len(months) == years * 12 + (0 if start.day == 1 else 1)
+    # Calendar months: opening month is partial if the scenario begins on the
+    # 11th; the horizon month is partial but includes its actual first-day tick.
+    assert len(months) == years * 12 + 1
     assert months[0]["from"] == data["start"] and months[-1]["through"] == data["end"]
     assert sum(row["budget_ticks"] for m in months for row in m["countries"].values()) == years * 12 * len(fixture["countries"])
     for month in months:
@@ -91,8 +93,8 @@ def validate(data: dict, source: str, scenario: str, observer: str, years: int,
 def check_prefix(short: dict, long: dict, scenario: str, observer: str) -> None:
     assert short["starting_save_sha256"] == long["starting_save_sha256"]
     a, b = short["diagnostics"], long["diagnostics"]
-    # The last Marmara bucket ends on the 11th and is partial; compare only
-    # completed full buckets. British/Western runs start on the 1st.
+    # Compare only completed calendar months. The last bucket is partial for
+    # every case (and Marmara's initial 11th-of-month bucket is partial too).
     for index, month in enumerate(a["months"]):
         if month["complete"]:
             difference = first_difference(month, b["months"][index])

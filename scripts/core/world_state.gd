@@ -587,6 +587,10 @@ func advance_day() -> void:
         if month > 12:
             month = 1
             year += 1
+        # The budget is charged on the FIRST of the new calendar month. Close
+        # the prior ledger *before* that charge, not after the new month's AI.
+        if diagnostics != null:
+            diagnostics.roll_month(self)
         _apply_monthly_change()
         month_advanced.emit()
     _advance_armies()

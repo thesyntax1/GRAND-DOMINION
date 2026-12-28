@@ -95,21 +95,31 @@ func treasury_change(world: WorldState, id: String, before: float, category: Str
         row["entries"].append({"day": world.elapsed_days, "category": category, "delta": _ducats(delta)})
 
 
+func roll_month(world: WorldState) -> void:
+    # Called at midnight on the 1st, before WorldState._apply_monthly_change().
+    # A new month's payroll and daily event choices belong to that new month.
+    for id in world.country_order:
+        if int(_tracked[id]) != _units(float(world.countries[id]["treasury"])):
+            errors.append("Unobserved write BEFORE month rollover %s for %s" % [_date(world), id])
+    _close_month(world, str(_current["from"]).ends_with("-01"))
+    _open_month(world)
+
+
 func after_day(world: WorldState) -> void:
+    if world.year != int(_current["year"]) or world.month != int(_current["month"]):
+        errors.append("Missing calendar-month rollover at %s" % _date(world))
     for id in world.country_order:
         if int(_tracked[id]) != _units(float(world.countries[id]["treasury"])):
             errors.append("Unobserved treasury write AFTER day %s for %s" % [_date(world), id])
         if _pending_budget.has(id):
             errors.append("Budget entry not charged at %s for %s" % [_date(world), id])
-    if world.year != int(_current["year"]) or world.month != int(_current["month"]):
-        _close_month(world, str(_current["from"]).ends_with("-01"))
-        _open_month(world)
 
 
 func finish(world: WorldState) -> Dictionary:
     after_day(world)
-    if _date(world) != str(_current["from"]):
-        _close_month(world, false)
+    # The horizon may stop on the 1st: include that day's actual payroll in
+    # a clearly marked partial final month instead of losing it.
+    _close_month(world, false)
     return {
         "months": months,
         "war_evaluations": war_evaluations,
@@ -161,6 +171,20 @@ func war_evaluation(world: WorldState, actor: String, target: String, option: Di
     var target_strength: float = (
         float(option["target_strength"]) if option.has("target_strength") else WarDirector.field_strength(world, target)
     )
+    var country: Dictionary = world.countries[actor]
+    var conditions: Array[String] = []
+    if float(country["stability"]) < 50.0:
+        conditions.append("stability")
+    if float(country["treasury"]) < 75.0:
+        conditions.append("treasury")
+    if float(country["exhaustion"]) > 35.0:
+        conditions.append("exhaustion")
+    var key: String = WarDirector.pair_key(actor, target)
+    var last_war: int = int(world.treaties.war_memory.get(key, -TreatyDirector.WAR_MEMORY_DAYS))
+    if last_war + TreatyDirector.WAR_MEMORY_DAYS > world.elapsed_days:
+        conditions.append("war_memory")
+    if option["gate"] == "declaration_rule":
+        conditions.append("declaration_rule:" + str(option["rule"]))
     war_evaluations.append({
         "day": world.elapsed_days, "actor": actor, "target": target,
         "gate": option.get("gate", "unmeasured"), "rule": option.get("rule", ""),
@@ -172,7 +196,8 @@ func war_evaluation(world: WorldState, actor: String, target: String, option: Di
         "best_local_ratio": option.get("best_local_ratio", null),
         "local_candidates": option.get("local_candidates", 0),
         "threat": int(world.treaties.threat.get(target, 0)),
-        "pressure": mood["pressure"], "province": option["province"]
+        "pressure": mood["pressure"], "coexisting_conditions": conditions,
+        "province": option["province"]
     })
 
 

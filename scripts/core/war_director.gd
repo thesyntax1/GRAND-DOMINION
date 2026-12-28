@@ -416,7 +416,7 @@ func _stage_hostile_borders(world: WorldState) -> void:
                 elif not favorable and float(world.countries[country_id]["treasury"]) >= 125.0:
                     var cost: int = world.strategy.fort_cost(world.provinces[location])
                     if cost > 0:
-                        world._set_treasury(country_id, world.countries[country_id]["treasury"] - cost, "war_staging_fort")
+                        world._set_treasury(country_id, world.countries[country_id]["treasury"] - cost, "investment_fort_staging")
                         world.provinces[location]["fort"] = int(world.provinces[location]["fort"]) + 1
                 break  # At most one staging decision per country per month.
             break

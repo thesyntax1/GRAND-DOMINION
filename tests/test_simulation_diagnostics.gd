@@ -11,6 +11,7 @@ func _initialize() -> void:
 
 func _run() -> void:
     _test_britain_planner_and_months()
+    _test_gate_reasons_and_observer_role()
     _test_nonbudget_sources_and_actual_declaration()
     _test_unknown_write_is_not_silently_attributed_to_tax()
     print("SIMULATION DIAGNOSTICS TESTS: ", "PASS" if failures == 0 else "%d FAILED" % failures)
@@ -46,8 +47,9 @@ func _test_britain_planner_and_months() -> void:
         "optional real-budget expense breakdown includes military upkeep")
     _days(state, probe, 91)
     var data: Dictionary = probe.finish(state)
-    _check(data["errors"].is_empty() and data["months"].size() == 3,
-        "first three complete calendar months reconcile for both countries")
+    _check(data["errors"].is_empty() and data["months"].size() == 4
+        and not data["months"][3]["complete"],
+        "three complete and one partial calendar month reconcile for both countries")
     var second: Dictionary = data["months"][1]["countries"]["scotland"]
     _check(second["budget_ticks"] == 1 and second["income"].has("tax")
         and second["income"].has("trade") and second["outgo"].has("army_upkeep")
@@ -64,6 +66,42 @@ func _test_britain_planner_and_months() -> void:
         "player role never masquerades as a war refusal")
     _check(data["declaration_attempts"].is_empty() and data["declarations"].is_empty(),
         "one quarter did not make an AI declaration attempt")
+
+
+func _test_gate_reasons_and_observer_role() -> void:
+    var state: WorldState = _world("england")
+    var actor: String = "scotland"
+    var target: String = "england"
+    var key: String = WarDirector.pair_key(actor, target)
+    var country: Dictionary = state.countries[actor]
+    country["stability"] = 49.0
+    _check(state.living_ai.war_option(state, actor, target)["gate"] == "stability",
+        "low stability is named, not recorded as a low desire score")
+    country["stability"] = 71.0
+    country["treasury"] = 74.0
+    _check(state.living_ai.war_option(state, actor, target)["gate"] == "treasury",
+        "cash gate is distinguished from a declaration rule")
+    country["treasury"] = 108.0
+    country["exhaustion"] = 36.0
+    _check(state.living_ai.war_option(state, actor, target)["gate"] == "exhaustion",
+        "exhaustion gate is recorded separately")
+    country["exhaustion"] = 0.0
+    state.treaties.war_memory[key] = state.elapsed_days
+    _check(state.living_ai.war_option(state, actor, target)["gate"] == "war_memory",
+        "recent-frontier memory blocks renewed aggression before scoring")
+    state.treaties.war_memory.erase(key)
+    state.treaties.nonaggression[key] = {"since": 0, "until": 365}
+    var blocked: Dictionary = state.living_ai.war_option(state, actor, target)
+    _check(blocked["gate"] == "declaration_rule" and blocked["rule"] == "protected",
+        "legal pact is not misreported as AI unwillingness")
+    var opposite: WorldState = _world("scotland")
+    var probe: SimulationDiagnostics = _attach(opposite)
+    _days(opposite, probe, 91)
+    var sample: Dictionary = probe.finish(opposite)
+    _check(sample["errors"].is_empty() and sample["war_evaluations"].size() == 1
+        and sample["war_evaluations"][0]["actor"] == "england"
+        and sample["planner_passes"][1]["status"] == "observer",
+        "changing the passive observer changes which country evaluates war")
 
 
 func _test_nonbudget_sources_and_actual_declaration() -> void:
