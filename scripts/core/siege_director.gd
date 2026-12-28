@@ -69,8 +69,9 @@ func supply_siege(world: WorldState, army_id: String, country_id: String = "") -
     if not can_supply(world, army_id, country_id):
         return false
     var siege: Dictionary = sieges[target_of_army(army_id)]
-    world.countries[country_id]["treasury"] = snappedf(
-        float(world.countries[country_id]["treasury"]) - SUPPLIES_COST, 0.1
+    world._set_treasury(
+        country_id, snappedf(float(world.countries[country_id]["treasury"]) - SUPPLIES_COST, 0.1),
+        "war_siege_supplies"
     )
     siege["supplies"] = mini(100, int(siege["supplies"]) + 35)
     world.values_changed.emit()
@@ -96,8 +97,9 @@ func equip_siege(world: WorldState, army_id: String, country_id: String = "") ->
     if not can_equip(world, army_id, country_id):
         return false
     var siege: Dictionary = sieges[target_of_army(army_id)]
-    world.countries[country_id]["treasury"] = snappedf(
-        float(world.countries[country_id]["treasury"]) - EQUIPMENT_COST, 0.1
+    world._set_treasury(
+        country_id, snappedf(float(world.countries[country_id]["treasury"]) - EQUIPMENT_COST, 0.1),
+        "war_siege_equipment"
     )
     siege["equipment"] = int(siege["equipment"]) + 1
     world.values_changed.emit()

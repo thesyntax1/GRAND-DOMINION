@@ -146,8 +146,9 @@ func build_ship(world: WorldState, country_id: String, province_id: String, kind
         return false
     var zone_id: String = str(ports[province_id]["zones"][0])
     var fleet_id: String = fleet_for_port(world, province_id, country_id, zone_id)
-    world.countries[country_id]["treasury"] = snappedf(
-        float(world.countries[country_id]["treasury"]) - int(SHIP_COST[kind]), 0.1
+    world._set_treasury(
+        country_id, snappedf(float(world.countries[country_id]["treasury"]) - int(SHIP_COST[kind]), 0.1),
+        "investment_ship"
     )
     if fleet_id == "":
         fleet_id = "f%d" % next_fleet_id
@@ -190,7 +191,7 @@ func build_port(world: WorldState, province_id: String) -> bool:
         return false
     var level: int = int(world.provinces[province_id]["port"])
     var cost: int = port_cost(world, province_id)
-    world.player_country()["treasury"] = snappedf(float(world.player_country()["treasury"]) - cost, 0.1)
+    world._set_treasury(world.player_country_id, snappedf(float(world.player_country()["treasury"]) - cost, 0.1), "investment_port")
     world.provinces[province_id]["port"] = level + 1
     world.values_changed.emit()
     return true

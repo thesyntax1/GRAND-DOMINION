@@ -105,7 +105,7 @@ static func train_commander(world: WorldState, army_id: String, skill: String) -
     var price: int = training_cost(army, skill)
     if price < 0 or float(world.player_country()["treasury"]) < price or str(army["embarked_on"]) != "":
         return false
-    world.player_country()["treasury"] = snappedf(float(world.player_country()["treasury"]) - price, 0.1)
+    world._set_treasury(world.player_country_id, snappedf(float(world.player_country()["treasury"]) - price, 0.1), "military_training")
     army["commander"][skill] = int(army["commander"][skill]) + 1
     world.values_changed.emit()
     return true
@@ -144,7 +144,7 @@ static func recruit(
     var cost: int = int(RECRUITS[kind]["cost"])
     var province: Dictionary = world.provinces[province_id]
     var stationed: String = world.army_at(province_id)
-    world.countries[country_id]["treasury"] = snappedf(float(world.countries[country_id]["treasury"]) - cost, 0.1)
+    world._set_treasury(country_id, snappedf(float(world.countries[country_id]["treasury"]) - cost, 0.1), "military_recruitment")
     var before: int = int(province["population"])
     province["population"] = before - count
     world.cities.rescale_population(province_id, before, int(province["population"]))

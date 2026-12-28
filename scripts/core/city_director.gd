@@ -100,7 +100,7 @@ func build_market(world: WorldState, city_id: String) -> bool:
         or float(world.player_country()["treasury"]) < float(cost)
     ):
         return false
-    world.player_country()["treasury"] = snappedf(float(world.player_country()["treasury"]) - cost, 0.1)
+    world._set_treasury(world.player_country_id, snappedf(float(world.player_country()["treasury"]) - cost, 0.1), "investment_market")
     city["market"] = int(city["market"]) + 1
     world.strategy_event.emit({"type": "market", "city": city_id, "level": city["market"]})
     world.values_changed.emit()

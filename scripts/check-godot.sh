@@ -66,4 +66,6 @@ printf '\nİki senaryoda on yıllık denge, AI toparlanması, kuşatma, filo ve 
 run_check --script res://tests/test_balance.gd
 printf '\nYaşayan antlaşmalar, AI uyarlaması, sivil idare, v6/v7 kayıt ve diplomasi paneli sınanıyor...\n'
 run_check --script res://tests/test_living_world.gd
+printf '\nSavaş karar kapıları, ülke bazlı aylık muhasebe ve kayıp hazine yazımı sınanıyor...\n'
+run_check --script res://tests/test_simulation_diagnostics.gd
 printf '\nGodot 4.8 ve proje doğrulandı.\n'

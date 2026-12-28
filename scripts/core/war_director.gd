@@ -37,34 +37,41 @@ func war_preview(world: WorldState, target_id: String) -> Dictionary:
 
 
 func _war_preview_for(world: WorldState, attacker: String, target_id: String) -> Dictionary:
-    var preview: Dictionary = {"allowed": false, "reason": "Savaş ilanı için komşu bir yabancı devlet seç."}
+    var preview: Dictionary = {"allowed": false, "code": "invalid_target", "reason": "Savaş ilanı için komşu bir yabancı devlet seç."}
     if not world.countries.has(target_id) or target_id == attacker or world.active_capital(target_id) == "":
         return preview
     if is_at_war(attacker, target_id):
+        preview["code"] = "already_at_war"
         preview["reason"] = "Bu devletle zaten savaştasın."
         return preview
     if world.treaties.protected(attacker, target_id):
+        preview["code"] = "protected"
         preview["reason"] = "Etkin ittifak, saldırmazlık veya himaye varken savaş ilan edilemez; önce feshet."
         return preview
     var remaining: int = int(truces.get(pair_key(attacker, target_id), 0)) - world.elapsed_days
     if remaining > 0:
+        preview["code"] = "truce"
         preview["reason"] = "Ateşkesin bitmesine %d gün var." % remaining
         return preview
     if world.active_capital(attacker) == "":
+        preview["code"] = "no_land"
         preview["reason"] = "Toprağı olmayan devlet savaş ilan edemez."
         return preview
     for province in world.get_country_provinces(attacker):
         for neighbor in world.neighbors_of(str(province["id"])):
             if str(world.provinces[neighbor]["owner"]) == target_id:
                 preview["allowed"] = true
+                preview["code"] = "land"
                 preview["reason"] = ""
                 preview["route"] = "land"
                 return preview
     if _naval_foothold(world, attacker, target_id):
         preview["allowed"] = true
+        preview["code"] = "sea"
         preview["reason"] = ""
         preview["route"] = "sea"
         return preview
+    preview["code"] = "no_route"
     preview["reason"] = (
         "Kara sınırı yok; deniz saldırısı için limanda hazır asker/taşıma gemisi " + "ve yakın düşman limanı gerekli."
     )
@@ -110,7 +117,10 @@ func declare_war(world: WorldState, target_id: String) -> bool:
 
 
 func _declare_for(world: WorldState, attacker: String, target_id: String, cause: String = "offensive") -> bool:
-    if not _war_preview_for(world, attacker, target_id)["allowed"]:
+    var preview: Dictionary = _war_preview_for(world, attacker, target_id)
+    if world.diagnostics != null:
+        world.diagnostics.declaration_attempt(world, attacker, target_id, cause, preview)
+    if not preview["allowed"]:
         return false
     var key: String = pair_key(attacker, target_id)
     truces.erase(key)
@@ -126,6 +136,8 @@ func _declare_for(world: WorldState, attacker: String, target_id: String, cause:
             "cause": cause
         }
     )
+    if world.diagnostics != null:
+        world.diagnostics.declaration(world, attacker, target_id, cause)
     world.treaties.on_war_declared(world, attacker, target_id, cause)
     world.naval.resolve_all_encounters(world)
     world.values_changed.emit()
@@ -162,7 +174,7 @@ func offer_peace(world: WorldState, target_id: String) -> bool:
     var player: Dictionary = world.player_country()
     var stability_cost: float = float(preview["stability_cost"])
     if is_losing:
-        player["treasury"] = snappedf(float(player["treasury"]) - tribute, 0.1)
+        world._set_treasury(world.player_country_id, snappedf(float(player["treasury"]) - tribute, 0.1), "war_surrender")
         player["stability"] = snappedf(float(player["stability"]) - stability_cost, 0.01)
     _close_war(world, world.player_country_id, target_id, "peace", target_id, tribute, stability_cost)
     return true
@@ -404,7 +416,7 @@ func _stage_hostile_borders(world: WorldState) -> void:
                 elif not favorable and float(world.countries[country_id]["treasury"]) >= 125.0:
                     var cost: int = world.strategy.fort_cost(world.provinces[location])
                     if cost > 0:
-                        world.countries[country_id]["treasury"] -= cost
+                        world._set_treasury(country_id, world.countries[country_id]["treasury"] - cost, "war_staging_fort")
                         world.provinces[location]["fort"] = int(world.provinces[location]["fort"]) + 1
                 break  # At most one staging decision per country per month.
             break

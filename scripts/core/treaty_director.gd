@@ -366,11 +366,13 @@ func on_war_declared(world: WorldState, attacker: String, defender: String, caus
             var available: float = float(world.countries[supporter]["treasury"]) - AID_RESERVE
             var amount: float = snappedf(minf(DEFENSE_AID, maxf(0.0, available)), 0.1)
             if amount > 0.0:
-                world.countries[supporter]["treasury"] = snappedf(
-                    float(world.countries[supporter]["treasury"]) - amount, 0.1
+                world._set_treasury(
+                    supporter, snappedf(float(world.countries[supporter]["treasury"]) - amount, 0.1),
+                    "diplomatic_defense_aid_paid"
                 )
-                world.countries[defender]["treasury"] = snappedf(
-                    float(world.countries[defender]["treasury"]) + amount, 0.1
+                world._set_treasury(
+                    defender, snappedf(float(world.countries[defender]["treasury"]) + amount, 0.1),
+                    "diplomatic_defense_aid_received"
                 )
                 _emit(world, str(supporters[supporter]), "aid", supporter, defender, {"amount": amount})
             else:

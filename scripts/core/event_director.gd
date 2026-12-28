@@ -270,8 +270,8 @@ func _apply_effects(world: WorldState, effects: Array) -> bool:
             var current: int = int(relations.get(pair, world.strategy.relation(effect["a"], effect["b"])))
             relations[pair] = clampi(current + int(effect["amount"]), -100, 100)
     for id in countries:
-        for field in ["treasury", "stability"]:
-            world.countries[id][field] = countries[id][field]
+        world._set_treasury(id, countries[id]["treasury"], "event_treasury_delta")
+        world.countries[id]["stability"] = countries[id]["stability"]
     for id in provinces:
         var old_total: int = int(world.provinces[id]["population"])
         for field in ["production", "population", "owner"]:

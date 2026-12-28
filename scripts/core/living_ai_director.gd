@@ -12,6 +12,9 @@ const WAR_THRESHOLD := 3.4
 
 var profiles: Dictionary = {}  # immutable six-trait starting weights, by polity ID
 var goals: Dictionary = {}  # id -> {intent, target, until}; saved, reassessed quarterly
+# The shipped rule remains 3.4. Only an explicitly configured diagnostic run
+# may override this single threshold for a paired counterfactual experiment.
+var war_threshold: float = WAR_THRESHOLD
 
 
 func configure(world: WorldState) -> bool:
@@ -91,18 +94,31 @@ func situation(world: WorldState, id: String, strengths: Dictionary = {}) -> Dic
 func war_option(
     world: WorldState, actor: String, target: String, strengths: Dictionary = {}, mood: Dictionary = {}
 ) -> Dictionary:
-    var result: Dictionary = {"score": -100.0, "target": target, "province": ""}
-    if not world.diplomacy._war_preview_for(world, actor, target)["allowed"]:
+    var result: Dictionary = {"score": -100.0, "target": target, "province": "", "gate": "unscored"}
+    var permission: Dictionary = world.diplomacy._war_preview_for(world, actor, target)
+    result["rule"] = permission["code"]
+    if not permission["allowed"]:
+        result["gate"] = "declaration_rule"
         return result
     var country: Dictionary = world.countries[actor]
-    if float(country["stability"]) < 50.0 or float(country["treasury"]) < 75.0 or float(country["exhaustion"]) > 35.0:
+    if float(country["stability"]) < 50.0:
+        result["gate"] = "stability"
+        return result
+    if float(country["treasury"]) < 75.0:
+        result["gate"] = "treasury"
+        return result
+    if float(country["exhaustion"]) > 35.0:
+        result["gate"] = "exhaustion"
         return result
     var key: String = WarDirector.pair_key(actor, target)
     var recent: int = int(world.treaties.war_memory.get(key, -TreatyDirector.WAR_MEMORY_DAYS))
     if recent + TreatyDirector.WAR_MEMORY_DAYS > world.elapsed_days:
+        result["gate"] = "war_memory"
         return result  # Same political frontier should not repeat after a 90-day truce.
     var own: float = _strength(world, actor, strengths)
     var enemy: float = _strength(world, target, strengths)
+    result["own_strength"] = own
+    result["target_strength"] = enemy
     var commitment: float = enemy
     for ally in world.country_order:
         if ally == actor or ally == target or world.active_capital(ally) == "":
@@ -122,7 +138,10 @@ func war_option(
         ):
             commitment += _strength(world, ally, strengths) * 0.6
     var ratio: float = own / maxf(700.0, commitment)
+    result["commitment_strength"] = commitment
+    result["strategic_ratio"] = ratio
     if ratio < 1.05:
+        result["gate"] = "strategic_ratio"
         return result
     var disposition: Dictionary = mood if not mood.is_empty() else situation(world, actor, strengths)
     var best_forecast: float = 0.0
@@ -142,6 +161,8 @@ func war_option(
                 continue
             var forecast: Dictionary = world.battle_forecast(str(army_id), province_id)
             var local_ratio: float = float(forecast["attack_power"]) / maxf(1.0, float(forecast["defense_power"]))
+            result["local_candidates"] = int(result.get("local_candidates", 0)) + 1
+            result["best_local_ratio"] = maxf(float(result.get("best_local_ratio", 0.0)), local_ratio)
             if local_ratio <= 1.05:
                 continue
             var province: Dictionary = world.provinces[province_id]
@@ -158,6 +179,7 @@ func war_option(
                 best_value = value
                 result["province"] = province_id
     if result["province"] == "":
+        result["gate"] = "local_forecast" if int(result.get("local_candidates", 0)) > 0 else "no_ready_border_army"
         return result
     var relation: int = world.strategy.relation(actor, target)
     var economic_risk: float = 0.0 if float(world.monthly_balance(actor)["net"]) >= 0.0 else 1.0
@@ -181,6 +203,7 @@ func war_option(
         - economic_risk
         - float(country["exhaustion"]) / 24.0
     )
+    result["gate"] = "scored"
     return result
 
 
@@ -291,6 +314,8 @@ func plan_for(world: WorldState, actor: String, strengths: Dictionary = {}, bord
     var war: Dictionary = {"score": -100.0, "target": "", "province": ""}
     for id in neighbors:
         var option: Dictionary = war_option(world, actor, id, strengths, mood)
+        if world.diagnostics != null:
+            world.diagnostics.war_evaluation(world, actor, id, option, mood)
         if float(option["score"]) > float(war["score"]):
             war = option
     var best_diplomacy: Dictionary = (
@@ -298,7 +323,7 @@ func plan_for(world: WorldState, actor: String, strengths: Dictionary = {}, bord
     )
     var priority: String = "recover" if mood["poor"] > 0.0 else ("security" if mood["pressure"] > 0.5 else "commerce")
     var chosen: Dictionary = {"kind": "", "target": "", "score": -100.0}
-    if float(war["score"]) >= WAR_THRESHOLD and float(war["score"]) > float(best_diplomacy["score"]):
+    if float(war["score"]) >= war_threshold and float(war["score"]) > float(best_diplomacy["score"]):
         chosen = {"kind": "war", "target": str(war["target"]), "score": war["score"], "province": war["province"]}
         priority = "war"
     elif float(best_diplomacy["score"]) >= 2.35:
@@ -331,14 +356,20 @@ func run_quarterly(world: WorldState) -> void:
     var new_war: bool = false
     for actor in world.country_order:
         if actor == world.player_country_id or world.active_capital(actor) == "":
+            if world.diagnostics != null:
+                world.diagnostics.planner_pass(world, actor, "observer" if actor == world.player_country_id else "extinct")
             goals.erase(actor)
             continue
         var enemy: String = world.diplomacy._opponent(actor)
         if enemy != "":
+            if world.diagnostics != null:
+                world.diagnostics.planner_pass(world, actor, "already_at_war")
             _set_goal(world, actor, "security", enemy)
             continue
         var overlord: String = world.treaties.overlord_of(actor)
         if overlord != "":
+            if world.diagnostics != null:
+                world.diagnostics.planner_pass(world, actor, "subject_independence_branch")
             var release: Dictionary = world.treaties.preview(world, "independence", actor, overlord)
             var ratio: float = float(strengths[actor]) / maxf(450.0, float(strengths[overlord]))
             var peaceful_choice: bool = (
@@ -361,17 +392,26 @@ func run_quarterly(world: WorldState) -> void:
         var choice: Dictionary = plan["choice"]
         var kind: String = str(choice["kind"])
         var target: String = str(choice["target"])
+        var status: String = "no_action"
+        var succeeded: bool = false
         if kind == "war" and new_war:
+            status = "global_quarterly_cap"
             # One global offensive start per quarter. Others can still negotiate.
             var alternatives: Array[Dictionary] = plan["diplomacy"]
             choice = alternatives[0] if not alternatives.is_empty() else {"kind": "", "target": ""}
             kind = str(choice["kind"])
             target = str(choice["target"])
         if kind == "war":
-            if world.diplomacy._declare_for(world, actor, target):
+            succeeded = world.diplomacy._declare_for(world, actor, target)
+            status = "declared" if succeeded else "declaration_refused"
+            if succeeded:
                 new_war = true
         elif kind != "":
             world.treaties.apply(world, kind, actor, target)
+            if status != "global_quarterly_cap":
+                status = "other_action"
+        if world.diagnostics != null:
+            world.diagnostics.planner_pass(world, actor, status, plan, kind, target, succeeded)
         _set_goal(world, actor, str(plan["priority"]), target if target != "" else world.active_capital(actor))
 
 

@@ -147,7 +147,7 @@ func set_policy(world: WorldState, policy: String) -> bool:
         or world.active_capital(world.player_country_id) == ""
     ):
         return false
-    country["treasury"] = snappedf(float(country["treasury"]) - POLICY_COST, 0.1)
+    world._set_treasury(world.player_country_id, snappedf(float(country["treasury"]) - POLICY_COST, 0.1), "domestic_policy")
     country["policy"] = policy
     country["policy_until"] = world.elapsed_days + POLICY_COOLDOWN
     world.strategy_event.emit({"type": "policy", "policy": policy})
@@ -177,7 +177,7 @@ func build_administration(world: WorldState, country_id: String) -> bool:
     if cost < 0 or float(world.countries[country_id]["treasury"]) < cost:
         return false
     var country: Dictionary = world.countries[country_id]
-    country["treasury"] = snappedf(float(country["treasury"]) - cost, 0.1)
+    world._set_treasury(country_id, snappedf(float(country["treasury"]) - cost, 0.1), "investment_administration")
     country["administration"] = int(country["administration"]) + 1
     world.strategy_event.emit(
         {"type": "administration", "actor": country_id, "level": country["administration"], "cost": cost}
@@ -203,7 +203,7 @@ func build_fort(world: WorldState, province_id: String) -> bool:
         or world.sieges.sieges.has(province_id)
     ):
         return false
-    country["treasury"] = snappedf(float(country["treasury"]) - cost, 0.1)
+    world._set_treasury(world.player_country_id, snappedf(float(country["treasury"]) - cost, 0.1), "investment_fort")
     province["fort"] = int(province["fort"]) + 1
     world.strategy_event.emit({"type": "fort", "province": province_id, "level": province["fort"]})
     world.values_changed.emit()
@@ -227,7 +227,7 @@ func relieve(world: WorldState, province_id: String) -> bool:
         return false
     var province: Dictionary = world.provinces[province_id]
     var country: Dictionary = world.player_country()
-    country["treasury"] = snappedf(float(country["treasury"]) - RELIEF_COST, 0.1)
+    world._set_treasury(world.player_country_id, snappedf(float(country["treasury"]) - RELIEF_COST, 0.1), "domestic_relief")
     province["unrest"] = snappedf(maxf(0.0, float(province["unrest"]) - 32.0), 0.1)
     province["revolt_until"] = 0
     world.strategy_event.emit({"type": "relief", "province": province_id})
@@ -263,7 +263,7 @@ func send_gift(world: WorldState, target_id: String) -> bool:
         return false
     var player: String = world.player_country_id
     var key: String = WarDirector.pair_key(player, target_id)
-    world.player_country()["treasury"] = snappedf(float(world.player_country()["treasury"]) - GIFT_COST, 0.1)
+    world._set_treasury(player, snappedf(float(world.player_country()["treasury"]) - GIFT_COST, 0.1), "diplomatic_gift")
     relations[key] = mini(100, relation(player, target_id) + 20)
     gift_cooldowns[key] = world.elapsed_days + GIFT_COOLDOWN
     world.strategy_event.emit({"type": "gift", "target": target_id, "relation": relations[key]})
@@ -317,7 +317,7 @@ func sign_trade_for(world: WorldState, actor: String, target_id: String) -> bool
     var key: String = WarDirector.pair_key(actor, target_id)
     # One contract, one rule: player and AI *each* pay the same real fee.
     for id in [actor, target_id]:
-        world.countries[id]["treasury"] = snappedf(float(world.countries[id]["treasury"]) - TRADE_COST * 0.5, 0.1)
+        world._set_treasury(id, snappedf(float(world.countries[id]["treasury"]) - TRADE_COST * 0.5, 0.1), "diplomatic_trade_fee")
     trade_pacts[key] = world.elapsed_days + TRADE_DURATION
     relations[key] = mini(100, relation(actor, target_id) + 5)
     world.treaty_event.emit(
@@ -509,7 +509,7 @@ func _monthly_ai(world: WorldState) -> void:
             country["tax_rate"] = maxi(10, roundi(float(country["tax_rate"]) / 5.0) * 5 - 5)
         if world.elapsed_days >= int(country["policy_until"]) and float(country["treasury"]) >= POLICY_COST:
             if float(country["stability"]) < 50.0 and country["policy"] != "relief":
-                country["treasury"] = snappedf(float(country["treasury"]) - POLICY_COST, 0.1)
+                world._set_treasury(id, snappedf(float(country["treasury"]) - POLICY_COST, 0.1), "domestic_policy")
                 country["policy"] = "relief"
                 country["policy_until"] = world.elapsed_days + POLICY_COOLDOWN
             elif (
@@ -518,14 +518,14 @@ func _monthly_ai(world: WorldState) -> void:
                 and country["policy"] == "balanced"
                 and not fighting
             ):
-                country["treasury"] = snappedf(float(country["treasury"]) - POLICY_COST, 0.1)
+                world._set_treasury(id, snappedf(float(country["treasury"]) - POLICY_COST, 0.1), "domestic_policy")
                 country["policy"] = "mercantile"
                 country["policy_until"] = world.elapsed_days + POLICY_COOLDOWN
         if float(country["treasury"]) < RELIEF_COST:
             continue
         for province in world.get_country_provinces(id):
             if float(province["unrest"]) >= 65.0:
-                country["treasury"] = snappedf(float(country["treasury"]) - RELIEF_COST, 0.1)
+                world._set_treasury(id, snappedf(float(country["treasury"]) - RELIEF_COST, 0.1), "domestic_relief")
                 province["unrest"] = snappedf(maxf(0.0, float(province["unrest"]) - 32.0), 0.1)
                 province["revolt_until"] = 0
                 break
@@ -639,7 +639,7 @@ func _ai_investment(world: WorldState, country_id: String, fighting: bool, mood:
             _ai_market(world, country_id, mood, reserve)
         return
     if defensive_build:
-        country["treasury"] = snappedf(float(country["treasury"]) - fort_cost(world.provinces[best]), 0.1)
+        world._set_treasury(country_id, snappedf(float(country["treasury"]) - fort_cost(world.provinces[best]), 0.1), "investment_fort")
         world.provinces[best]["fort"] = int(world.provinces[best]["fort"]) + 1
     else:
         var province: Dictionary = world.provinces[best]
@@ -654,7 +654,7 @@ func _ai_investment(world: WorldState, country_id: String, fighting: bool, mood:
             and _ai_market(world, country_id, mood, reserve, infra_roi * 1.1)
         ):
             return  # A measured market return beat further road construction.
-        country["treasury"] = snappedf(float(country["treasury"]) - world.investment_cost(best), 0.1)
+        world._set_treasury(country_id, snappedf(float(country["treasury"]) - world.investment_cost(best), 0.1), "investment_infrastructure")
         world.provinces[best]["infrastructure"] = int(world.provinces[best]["infrastructure"]) + 1
 
 
@@ -688,7 +688,7 @@ func _ai_market(
                 best = str(id)
                 best_return = potential
     if best != "":
-        country["treasury"] = snappedf(float(country["treasury"]) - world.cities.market_cost(best), 0.1)
+        world._set_treasury(country_id, snappedf(float(country["treasury"]) - world.cities.market_cost(best), 0.1), "investment_market")
         world.cities.cities[best]["market"] = int(world.cities.cities[best]["market"]) + 1
         return true
     return false

@@ -38,6 +38,8 @@ var living_ai: LivingAIDirector = LivingAIDirector.new()
 var strategy: StrategyDirector = StrategyDirector.new()
 var cities: CityDirector = CityDirector.new()
 var events: EventDirector = EventDirector.new()
+# Opt-in audit observer; deliberately absent from saves and ordinary gameplay.
+var diagnostics: SimulationDiagnostics = null
 var next_army_id: int = 1
 var country_order: Array[String] = []
 var province_order: Array[String] = []
@@ -256,7 +258,7 @@ func country_population(country_id: String) -> int:
     return total
 
 
-func monthly_balance(country_id: String, include_tribute: bool = true) -> Dictionary:
+func monthly_balance(country_id: String, include_tribute: bool = true, with_details: bool = false) -> Dictionary:
     var country: Dictionary = countries.get(country_id, {})
     var owned: Array[Dictionary] = get_country_provinces(country_id)
     if country.is_empty() or owned.is_empty():
@@ -288,9 +290,13 @@ func monthly_balance(country_id: String, include_tribute: bool = true) -> Dictio
         + naval.monthly_upkeep(country_id)
         + strategy.administration_upkeep(self, country_id)
     )
+    var army_upkeep: float = 0.0
     for army in armies.values():
         if str(army["owner"]) == country_id:
-            expenses += float(army["soldiers"]) / 1000.0 * ARMY_UPKEEP_PER_THOUSAND
+            var upkeep: float = float(army["soldiers"]) / 1000.0 * ARMY_UPKEEP_PER_THOUSAND
+            expenses += upkeep
+            if with_details:
+                army_upkeep += upkeep
     expenses = snappedf(expenses, 0.1)
     var tribute_paid: float = 0.0
     var tribute_received: float = 0.0
@@ -300,7 +306,7 @@ func monthly_balance(country_id: String, include_tribute: bool = true) -> Dictio
             tribute_received += treaties.tribute(self, subject)
         income = snappedf(income + tribute_received, 0.1)
         expenses = snappedf(expenses + tribute_paid, 0.1)
-    return {
+    var result: Dictionary = {
         "tax": taxes,
         "trade": trade,
         "income": income,
@@ -309,6 +315,36 @@ func monthly_balance(country_id: String, include_tribute: bool = true) -> Dictio
         "tribute_received": tribute_received,
         "net": snappedf(income - expenses, 0.1)
     }
+    if with_details:
+        var port_upkeep: float = 0.0
+        for province in owned:
+            port_upkeep += float(province["port"]) * 0.2
+        var components: Dictionary = {
+            "civil_upkeep": 1.5 + owned.size() * 0.8,
+            "fort_upkeep": fort_upkeep - port_upkeep,
+            "port_upkeep": port_upkeep,
+            "naval_upkeep": naval.monthly_upkeep(country_id),
+            "administration_upkeep": strategy.administration_upkeep(self, country_id),
+            "army_upkeep": army_upkeep,
+            "tribute_paid": tribute_paid
+        }
+        var itemized: float = 0.0
+        for amount in components.values():
+            itemized += float(amount)
+        # The live budget snaps the subtotal and then snaps tribute again;
+        # preserve the exact difference as an explicit rounding entry.
+        components["expense_rounding"] = expenses - itemized
+        result["expenses_detail"] = components
+    return result
+
+
+func _set_treasury(country_id: String, value: Variant, category: String) -> void:
+    # Exactly the caller's original value, including the one unsnapped staging
+    # debit. The observer records the actual delta; it never changes money.
+    var before: float = float(countries[country_id]["treasury"])
+    countries[country_id]["treasury"] = value
+    if diagnostics != null:
+        diagnostics.treasury_change(self, country_id, before, category)
 
 
 func set_tax_rate(country_id: String, rate: int) -> bool:
@@ -338,7 +374,7 @@ func invest_in_province(province_id: String) -> bool:
     var country: Dictionary = player_country()
     if cost < 0 or float(country["treasury"]) < cost:
         return false
-    country["treasury"] = snappedf(float(country["treasury"]) - cost, 0.1)
+    _set_treasury(player_country_id, snappedf(float(country["treasury"]) - cost, 0.1), "investment_infrastructure")
     province["infrastructure"] = int(province["infrastructure"]) + 1
     values_changed.emit()
     return true
@@ -991,8 +1027,10 @@ func _apply_monthly_change() -> void:
     var previous_knowledge: float = float(player["knowledge"])
     for id in country_order:
         var country: Dictionary = countries[id]
-        var balance: Dictionary = monthly_balance(id)
-        country["treasury"] = snappedf(float(country["treasury"]) + float(balance["net"]), 0.1)
+        var balance: Dictionary = monthly_balance(id, true, diagnostics != null)
+        if diagnostics != null:
+            diagnostics.monthly_budget(self, id, balance)
+        _set_treasury(id, snappedf(float(country["treasury"]) + float(balance["net"]), 0.1), "monthly_budget")
         var rate: int = int(country["tax_rate"])
         var stability_delta: float = 0.08 if rate <= 30 else -0.08 * float(rate - 30)
         if rate <= 20:
