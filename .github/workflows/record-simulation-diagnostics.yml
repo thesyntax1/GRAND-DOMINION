@@ -15,7 +15,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/arena/00044dd6-grand-dominion' &&
       (github.event_name == 'workflow_dispatch' ||
-       github.event.head_commit.message == 'Trigger one-time baseline diagnostic recording')
+       startsWith(github.event.head_commit.message, 'Trigger one-time baseline diagnostic recording'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
