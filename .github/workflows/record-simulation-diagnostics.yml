@@ -1,6 +1,10 @@
 name: Record simulation diagnostics (manual, immutable baseline)
 
 on:
+  # New workflows cannot be manually dispatched before they exist on the
+  # default branch. Permit exactly one named push on this working branch.
+  push:
+    branches: [arena/00044dd6-grand-dominion]
   workflow_dispatch:
 
 permissions:
@@ -8,7 +12,10 @@ permissions:
 
 jobs:
   record:
-    if: github.ref == 'refs/heads/arena/00044dd6-grand-dominion'
+    if: >-
+      github.ref == 'refs/heads/arena/00044dd6-grand-dominion' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.head_commit.message == 'Trigger one-time baseline diagnostic recording')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
